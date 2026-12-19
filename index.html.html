@@ -1,0 +1,3036 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OpenFront — Европа</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.90);
+      --panel-soft: rgba(30, 41, 59, 0.84);
+      --border: rgba(148, 163, 184, 0.25);
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+      --danger: #f43f5e;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
+      color: var(--text);
+      touch-action: none;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      border-radius: 16px;
+    }
+    .hidden { display: none !important; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(8px);
+    }
+    .modal-card {
+      width: 100%; max-width: 540px; max-height: 94vh; overflow-y: auto;
+      padding: 24px;
+    }
+    .modal-title {
+      margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em;
+    }
+    .modal-sub {
+      margin: 4px 0 18px; font-size: 13px; color: var(--muted);
+    }
+    .field-label {
+      display: block; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .text-input {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #fff; font-size: 14px; font-weight: 700; outline: none;
+    }
+    .text-input:focus { border-color: var(--accent); }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding-top: 2px; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 0.12s;
+    }
+    .swatch.active { border-color: #fff; transform: scale(1.14); }
+
+    .pill-btn {
+      padding: 9px 10px; border-radius: 11px;
+      background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: all 0.14s; text-align: center;
+    }
+    .pill-btn:hover { border-color: #64748b; color: #fff; }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent); color: #fff;
+    }
+
+    .upload-box {
+      margin-bottom: 16px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.55); border: 1px dashed rgba(56, 189, 248, 0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap;
+    }
+    .primary-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 13px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.4);
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .primary-btn:hover { filter: brightness(1.08); }
+    .primary-btn:active { transform: scale(0.99); }
+
+    /* Top HUD */
+    #topHud {
+      position: fixed; top: 12px; left: 12px; z-index: 20;
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      border-radius: 14px;
+    }
+    .hud-btn {
+      padding: 7px 11px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f1f5f9; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.12s;
+    }
+    .hud-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.95); }
+    .hud-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hud-btn.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+
+    /* Spawn Banner */
+    #spawnBanner {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 30; padding: 12px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    /* Incoming Diplomatic Offer Banner */
+    #diploOfferBanner {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 32; padding: 10px 14px;
+      display: flex; align-items: center; gap: 12px;
+      border-color: rgba(34, 197, 94, 0.55);
+      max-width: 92vw;
+    }
+
+    /* Leaderboard (ALL nations & bots) */
+    #leaderboardHud {
+      position: fixed; top: 12px; right: 12px; z-index: 20;
+      width: 300px; max-height: calc(100vh - 210px); overflow-y: auto;
+      padding: 10px 12px;
+      transition: width 0.18s ease, padding 0.18s ease;
+    }
+    #leaderboardHud.collapsed {
+      width: auto;
+      overflow: hidden;
+      padding: 8px 12px;
+    }
+    #leaderboardHud.collapsed #leaderboardList,
+    #leaderboardHud.collapsed .lb-title-text {
+      display: none;
+    }
+    #leaderboardHud.collapsed .lb-header {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      gap: 10px;
+    }
+    #leaderboardHud::-webkit-scrollbar { width: 5px; }
+    #leaderboardHud::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
+    .lb-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted);
+      padding-bottom: 6px; margin-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      gap: 8px;
+    }
+    .lb-toggle-btn {
+      padding: 2px 7px; border-radius: 6px;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .lb-toggle-btn:hover { border-color: var(--accent); color: #fff; }
+    .lb-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 6px; border-radius: 8px; font-size: 11.5px; margin-bottom: 2px;
+      gap: 4px; cursor: pointer;
+    }
+    .lb-row:hover { background: rgba(51, 65, 85, 0.55); }
+    .lb-row.me {
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-weight: 800;
+    }
+    .lb-name-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+    .lb-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-vals { display: flex; align-items: center; gap: 5px; font-family: monospace; flex-shrink: 0; font-size: 11px; }
+    .ally-btn {
+      padding: 2px 5px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0; cursor: pointer;
+    }
+    .ally-btn.allied {
+      background: rgba(34, 197, 94, 0.25); border-color: #22c55e; color: #86efac;
+    }
+
+    /* Diplomacy / Selected Nation Card */
+    #nationCard {
+      position: fixed; bottom: 136px; right: 12px; z-index: 22;
+      width: 285px; padding: 12px 14px;
+    }
+
+    /* Event Feed */
+    #eventFeed {
+      position: fixed; top: 62px; left: 12px; z-index: 20;
+      display: flex; flex-direction: column; gap: 6px;
+      pointer-events: none; max-width: 300px;
+    }
+    .toast {
+      padding: 8px 12px; border-radius: 11px; font-size: 12px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+      transition: opacity 0.3s;
+    }
+    .toast.danger { border-color: rgba(244, 63, 94, 0.65); color: #fecdd3; }
+    .toast.success { border-color: rgba(34, 197, 94, 0.65); color: #bbf7d0; }
+
+    /* Bottom Dock */
+    #bottomHud {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 20; width: min(740px, 97vw); padding: 11px 14px;
+    }
+    .dock-top {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .troop-box { flex: 1; min-width: 140px; }
+    .troop-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .bar-bg { width: 100%; height: 8px; border-radius: 99px; background: rgba(30, 41, 59, 0.95); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.12s; }
+
+    .gold-pill {
+      padding: 6px 12px; border-radius: 11px;
+      background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.35);
+      font-weight: 800; font-size: 13px; color: var(--gold);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .slider-box { flex: 1.2; min-width: 185px; display: flex; align-items: center; gap: 8px; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; appearance: none;
+      height: 7px; border-radius: 99px; background: rgba(51, 65, 85, 0.95); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 17px; height: 17px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #fff; cursor: pointer;
+    }
+
+    .dock-actions {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+    }
+    .act-btn {
+      padding: 8px 4px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f1f5f9; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: all 0.13s;
+    }
+    .act-btn:hover { transform: translateY(-2px); border-color: #64748b; }
+    .act-btn.active {
+      background: rgba(14, 165, 233, 0.26);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    .act-btn.nuke { background: rgba(136, 19, 55, 0.45); border-color: rgba(244, 63, 94, 0.4); }
+    .act-title { font-size: 11px; font-weight: 800; }
+    .act-cost { font-size: 10px; color: var(--gold); font-weight: 700; }
+
+    /* Stat grid on end modal */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 20px; text-align: left; }
+    .stat-card { padding: 10px 12px; border-radius: 12px; background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(148, 163, 184, 0.2); }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+    @media (max-width: 720px) {
+      #leaderboardHud { width: 220px; font-size: 10px; }
+      #topHud { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ==================== LOBBY / START MODAL ==================== -->
+  <div id="lobbyModal" class="modal-backdrop">
+    <div class="glass modal-card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
+        <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#38bdf8,#2563eb); display:flex; align-items:center; justify-content:center; font-size:24px;">🇪🇺</div>
+        <div>
+          <h1 class="modal-title">OpenFront <span style="color:var(--accent)">Европа</span></h1>
+          <p class="modal-sub" style="margin:2px 0 0;">Горы, дипломатия, партии и тактика фронтов</p>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Название вашей державы</label>
+            <input id="playerNameInput" class="text-input" type="text" maxlength="18" value="Игрок" />
+          </div>
+          <div>
+            <label class="field-label">Цвет державы</label>
+            <div id="colorSwatches" class="swatches"></div>
+          </div>
+        </div>
+
+        <!-- Custom Map Image Loader -->
+        <div class="upload-box">
+          <div>
+            <div style="font-size:13px; font-weight:800; color:#f8fafc;">Карта: Европа с горными хребтами</div>
+            <div id="mapStatusText" style="font-size:11px; color:var(--muted);">Встроенная карта Европы (Альпы, Пиренеи, Карпаты, Скандинавия)</div>
+          </div>
+          <label class="hud-btn" style="background:rgba(56,189,248,0.2); border-color:var(--accent); color:#fff; cursor:pointer;">
+            📂 Загрузить свою карту
+            <input id="mapImageInput" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Количество ботов</label>
+            <div id="botCountSelector" class="grid-3">
+              <button type="button" data-bots="12" class="pill-btn">12</button>
+              <button type="button" data-bots="22" class="pill-btn active">22</button>
+              <button type="button" data-bots="32" class="pill-btn">32</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Сложность ИИ</label>
+            <div id="diffSelector" class="grid-4">
+              <button type="button" data-diff="easy" class="pill-btn">Лёгкий</button>
+              <button type="button" data-diff="normal" class="pill-btn active">Норм</button>
+              <button type="button" data-diff="hard" class="pill-btn">Сложный</button>
+              <button type="button" data-diff="insane" class="pill-btn">Безумный</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="startGameBtn" class="primary-btn" style="margin-top:6px;">Начать игру</button>
+
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.18); font-size:11px; color:var(--muted);">
+          <span>⛰️ Горы дают ×2.4 к обороне</span>
+          <span>🤝 Дипломатия и призыв союзников</span>
+          <span>📏 Линия фронта [6]</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SPAWN BANNER ==================== -->
+  <div id="spawnBanner" class="glass hidden">
+    <span style="font-size:22px;">📍</span>
+    <div>
+      <div style="font-weight:800; font-size:14px;">Выберите точку высадки в Европе</div>
+      <div style="font-size:12px; color:var(--muted);">Кликните по любой области суши на карте</div>
+    </div>
+    <button id="randomSpawnBtn" class="hud-btn active" style="padding:9px 13px;">Случайное место</button>
+  </div>
+
+  <!-- ==================== INCOMING DIPLOMATIC OFFER ==================== -->
+  <div id="diploOfferBanner" class="glass hidden">
+    <span style="font-size:20px;">🕊️</span>
+    <div id="diploOfferText" style="font-size:12.5px; font-weight:700;">Держава предлагает альянс</div>
+    <div style="display:flex; gap:6px;">
+      <button id="diploAcceptBtn" class="hud-btn" style="background:rgba(34,197,94,0.28); border-color:#22c55e; color:#bbf7d0;">Принять</button>
+      <button id="diploDeclineBtn" class="hud-btn" style="background:rgba(244,63,94,0.25); border-color:#f43f5e; color:#fecdd3;">Отклонить</button>
+    </div>
+  </div>
+
+  <!-- ==================== TOP-LEFT CONTROLS ==================== -->
+  <div id="topHud" class="glass hidden">
+    <button id="pauseBtn" class="hud-btn" title="Пауза (Пробел)">⏸️</button>
+    <button data-speed="1" class="speed-btn hud-btn active">1x</button>
+    <button data-speed="2" class="speed-btn hud-btn">2x</button>
+    <button data-speed="4" class="speed-btn hud-btn">4x</button>
+    <button id="politicsBtn" class="hud-btn">🏛️ Политика</button>
+    <button id="menuBtn" class="hud-btn">Меню</button>
+    <button id="helpBtn" class="hud-btn" style="color:var(--accent);">?</button>
+  </div>
+
+  <!-- ==================== LEADERBOARD (ALL BOTS + PLAYER) ==================== -->
+  <div id="leaderboardHud" class="glass hidden">
+    <div class="lb-header">
+      <span class="lb-title-text">Все державы (ИИ и игрок)</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="matchTimer" style="color:var(--accent); font-family:monospace;">00:00</span>
+        <button id="toggleLbBtn" type="button" class="lb-toggle-btn" title="Свернуть / развернуть таблицу [Tab]">—</button>
+      </div>
+    </div>
+    <div id="leaderboardList"></div>
+  </div>
+
+  <!-- ==================== SELECTED NATION / DIPLOMACY CARD ==================== -->
+  <div id="nationCard" class="glass hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <div style="display:flex; align-items:center; gap:7px; font-weight:800; font-size:14px;">
+        <span id="ncDot" class="lb-dot"></span>
+        <span id="ncName">Страна</span>
+      </div>
+      <button id="ncClose" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px;">✕</button>
+    </div>
+    <div id="ncStats" style="font-size:12px; color:#cbd5e1; margin-bottom:8px; line-height:1.45;"></div>
+    <div style="display:flex; gap:6px;">
+      <button id="ncAllyBtn" class="hud-btn" style="flex:1; background:rgba(34,197,94,0.2); border-color:#22c55e; color:#bbf7d0;">🤝 Альянс</button>
+      <button id="ncAttackBtn" class="hud-btn" style="flex:1; background:rgba(244,63,94,0.22); border-color:#f43f5e; color:#fecdd3;">⚔️ Атаковать</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button id="ncGiftBtn" class="hud-btn" style="flex:1;" title="Подарить 100 золота для улучшения отношений (+18% к альянсу)">🎁 Дар 100🪙</button>
+      <button id="ncCallWarBtn" class="hud-btn" style="flex:1;" title="Призвать всех ваших союзников атаковать эту страну (80 золота)">📣 Призыв союзников</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button id="ncSponsorBtn" class="hud-btn" style="flex:1;">💸 Партия 65🪙</button>
+      <button id="ncDestabilizeBtn" class="hud-btn" style="flex:1;">📉 Переворот 85🪙</button>
+    </div>
+  </div>
+
+  <!-- ==================== POLITICS / DIPLOMACY MODAL ==================== -->
+  <div id="politicsModal" class="glass hidden" style="position:fixed; z-index:40; top:50%; left:50%; transform:translate(-50%,-50%); width:min(430px,94vw); max-height:80vh; overflow:auto; padding:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:17px;font-weight:900;">🏛️ Политика и идеологии</div>
+      <button id="politicsClose" class="hud-btn">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Правящая партия вашей страны</div>
+    <select id="playerIdeologySelect" class="hud-btn" style="width:100%;margin-bottom:12px;">
+      <option value="fascism">Фашизм</option><option value="democracy">Демократия</option>
+      <option value="monarchism">Монархизм</option><option value="communism">Коммунизм</option>
+    </select>
+    <div id="politicsDetails" style="font-size:13px;line-height:1.65;"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:12px;">Восстание возможно, если поддержка оппозиционной идеологии ≥ 40%, стабильность ≤ 35%, а другая живая страна с этой идеологией может поддержать переворот. После восстания страна становится её марионеткой.</div>
+  </div>
+
+  <!-- ==================== EVENT FEED ==================== -->
+  <div id="eventFeed"></div>
+
+  <!-- ==================== BOTTOM DOCK ==================== -->
+  <div id="bottomHud" class="glass hidden">
+    <div class="dock-top">
+      <div class="troop-box">
+        <div class="troop-labels">
+          <span>⚔️ <span id="troopsText">0</span></span>
+          <span id="maxTroopsText" style="color:var(--muted);">/ 0</span>
+        </div>
+        <div class="bar-bg"><div id="troopsBar" class="bar-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="gold-pill">🪙 <span id="goldText">0</span></div>
+
+      <div class="slider-box">
+        <span style="font-size:12px; font-weight:700; color:var(--muted);">Фронт:</span>
+        <input id="attackSlider" type="range" min="10" max="100" step="5" value="40" />
+        <div style="text-align:right; min-width:66px;">
+          <div id="attackPctText" style="font-size:12px; font-weight:800; color:var(--accent);">40%</div>
+          <div id="attackPreviewText" style="font-size:10px; color:var(--muted);">0 войск</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-actions">
+      <button data-mode="attack" class="act-btn active">
+        <span style="font-size:16px;">⚔️</span>
+        <span class="act-title">Атака</span>
+        <span class="act-cost" style="color:var(--muted);">[Esc]</span>
+      </button>
+      <button data-mode="city" class="act-btn">
+        <span style="font-size:16px;">🏙️</span>
+        <span class="act-title">Город</span>
+        <span class="act-cost">150🪙 [1]</span>
+      </button>
+      <button data-mode="port" class="act-btn">
+        <span style="font-size:16px;">⚓</span>
+        <span class="act-title">Порт</span>
+        <span class="act-cost">200🪙 [2]</span>
+      </button>
+      <button data-mode="fort" class="act-btn">
+        <span style="font-size:16px;">🛡️</span>
+        <span class="act-title">Форт</span>
+        <span class="act-cost">120🪙 [3]</span>
+      </button>
+      <button data-mode="nuke" class="act-btn nuke">
+        <span style="font-size:16px;">☢️</span>
+        <span class="act-title" style="color:#fecdd3;">Ракета</span>
+        <span class="act-cost">500🪙 [4]</span>
+      </button>
+      <button data-mode="frontline" class="act-btn">
+        <span style="font-size:16px;">📏</span>
+        <span class="act-title">Фронт</span>
+        <span class="act-cost" style="color:var(--accent);">Линия [6]</span>
+      </button>
+      <button id="stopAttacksBtn" type="button" class="act-btn" title="Остановить все текущие наступления и вернуть войска в резерв [X]">
+        <span style="font-size:16px;">🛑</span>
+        <span class="act-title">Стоп</span>
+        <span class="act-cost" style="color:var(--muted);">Отвод [X]</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== HELP MODAL ==================== -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="glass modal-card" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:18px; font-weight:800;">Управление и правила</h2>
+        <button id="closeHelpBtn" class="hud-btn">✕</button>
+      </div>
+      <ul style="margin:0; padding-left:18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+        <li><b>⛰️ Горы и оборона:</b> горные хребты (Альпы, Пиренеи, Карпаты, Скандинавия) повышают стоимость захвата в <b>2.4 раза</b> и замедляют наступление врага. Вместе с Фортом гора почти неприступна.</li>
+        <li><b>Волновой фронт и [6]:</b> клик ЛКМ расширяет границу равномерно; клавиша <b>6</b> позволяет провести линию на карте, по которой армия выровняет фронт. Клавиша <b>X</b> отзывает войска из атаки.</li>
+        <li><b>Дипломатия и партии:</b> клик по стране открывает карточку — можно предложить <b>Альянс</b>, подарить золото (<b>+18%</b> к шансу союза), призвать союзников в войну, спонсировать партию или устроить переворот.</li>
+        <li><b>Постройки (1–4):</b> Город (лимит армии), Порт (золото и флот), Форт (оборона сектора), Ракета (ядерный удар).</li>
+        <li><b>Победа:</b> захватите <b>80%</b> всей Европы.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ==================== ENDGAME MODAL ==================== -->
+  <div id="endModal" class="modal-backdrop hidden">
+    <div class="glass modal-card" style="max-width:430px; text-align:center;">
+      <div id="endIcon" style="font-size:52px; margin-bottom:8px;">🏆</div>
+      <h2 id="endTitle" class="modal-title">Победа!</h2>
+      <p id="endSubtitle" class="modal-sub">Вы объединили Европу под своим флагом.</p>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-lbl">Время партии</div><div id="statTime" class="stat-val">00:00</div></div>
+        <div class="stat-card"><div class="stat-lbl">Контроль Европы</div><div id="statControl" class="stat-val" style="color:var(--accent);">0%</div></div>
+        <div class="stat-card"><div class="stat-lbl">Построено зданий</div><div id="statBuildings" class="stat-val" style="color:var(--success);">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">Запущено ракет</div><div id="statNukes" class="stat-val" style="color:var(--danger);">0</div></div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button id="playAgainBtn" class="primary-btn" style="flex:1;">Сыграть снова</button>
+        <button id="endMenuBtn" class="hud-btn" style="padding:0 18px; font-size:14px;">Меню</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       OPENFRONT — ЕВРОПА (Новая карта по умолчанию, Горы, Дипломатия и Война)
+       ========================================================================= */
+
+    const MAP_W = 460;
+    const MAP_H = 340;
+    const MAP_SIZE = MAP_W * MAP_H;
+
+    const BUILDING_COSTS = { city: 150, port: 200, fort: 120, nuke: 500 };
+
+    const PRESET_COLORS = [
+      '#0284c7', '#16a34a', '#dc2626', '#d97706',
+      '#7c3aed', '#db2777', '#0d9488', '#ea580c'
+    ];
+
+    // Переменные генератора символов для случайных имён ботов
+    const NAME_CONSONANTS = ['Б', 'В', 'Г', 'Д', 'Ж', 'З', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'Ф', 'Х', 'Ц', 'Ч', 'Ш'];
+    const NAME_VOWELS = ['А', 'Е', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я'];
+    const NAME_SEPARATORS = ['-', ''];
+    const NAME_SUFFIXES = ['ия', 'ар', 'он', 'ланд', 'град', 'стан', 'орд', 'марк', 'поль', 'рис'];
+
+    function generateRandomBotName(seedIndex, usedNames) {
+      let attempts = 0;
+      while (attempts < 50) {
+        const len = 3 + ((seedIndex + attempts) % 3);
+        let name = '';
+        for (let i = 0; i < len; i++) {
+          const cIdx = (seedIndex * 7 + attempts * 13 + i * 5) % NAME_CONSONANTS.length;
+          const vIdx = (seedIndex * 11 + attempts * 3 + i * 7) % NAME_VOWELS.length;
+          name += NAME_CONSONANTS[cIdx] + NAME_VOWELS[vIdx];
+        }
+        if (seedIndex % 2 === 1 && len >= 4) {
+          const sep = NAME_SEPARATORS[(seedIndex + attempts) % NAME_SEPARATORS.length];
+          const suf = NAME_SUFFIXES[(seedIndex * 3 + attempts) % NAME_SUFFIXES.length];
+          name += sep + suf;
+        }
+        name = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+        if (!usedNames.has(name)) {
+          usedNames.add(name);
+          return name;
+        }
+        attempts++;
+      }
+      return `Бот-${seedIndex}-${Math.floor(Math.random() * 90 + 10)}`;
+    }
+
+    const BOT_COLORS = [
+      '#e11d48', '#d97706', '#059669', '#7c3aed', '#2563eb', '#db2777',
+      '#0d9488', '#ea580c', '#65a30d', '#4f46e5', '#be123c', '#b45309',
+      '#047857', '#6d28d9', '#1d4ed8', '#be185d', '#0f766e', '#c2410c',
+      '#4d7c0f', '#4338ca', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6',
+      '#3b82f6', '#ec4899', '#14b8a6', '#f97316', '#84cc16', '#6366f1',
+      '#0891b2', '#9333ea'
+    ];
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const lobbyModal = document.getElementById('lobbyModal');
+    const spawnBanner = document.getElementById('spawnBanner');
+    const topHud = document.getElementById('topHud');
+    const leaderboardHud = document.getElementById('leaderboardHud');
+    const bottomHud = document.getElementById('bottomHud');
+    const helpModal = document.getElementById('helpModal');
+    const endModal = document.getElementById('endModal');
+    const eventFeed = document.getElementById('eventFeed');
+    const nationCard = document.getElementById('nationCard');
+    const diploOfferBanner = document.getElementById('diploOfferBanner');
+
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = MAP_W;
+    offCanvas.height = MAP_H;
+    const offCtx = offCanvas.getContext('2d');
+    const imgData = offCtx.createImageData(MAP_W, MAP_H);
+    const imgBuf32 = new Uint32Array(imgData.data.buffer);
+
+    const settings = {
+      playerName: 'Игрок',
+      playerColor: PRESET_COLORS[0],
+      botCount: 22,
+      difficulty: 'normal',
+      customLandMask: null
+    };
+
+    let state = {
+      phase: 'lobby',
+      paused: false,
+      speed: 1,
+      elapsedSec: 0,
+      tickCount: 0,
+      politicalTimer: 0,
+      mode: 'attack',
+      attackRatio: 0.4,
+      totalLandTiles: 0,
+      playerId: 1,
+      selectedNationId: null,
+      pendingOfferFromId: null,
+      nations: [],
+      alliances: new Set(),
+      relations: new Map(), // "idA:idB" -> bonus (-30..+40)
+      attacks: [],
+      buildings: [],
+      boats: [],
+      tradeShips: [],
+      missiles: [],
+      explosions: [],
+      frontlineOrders: [],
+      drawingLine: null,
+      stats: { buildings: 0, nukes: 0 },
+      dirtyMap: true
+    };
+
+    const isLand = new Uint8Array(MAP_SIZE);
+    const isCoast = new Uint8Array(MAP_SIZE);
+    const isMountain = new Uint8Array(MAP_SIZE); // 0 = plain, 1 = hill/foothill, 2 = high mountain peak
+    const basePixel32 = new Uint32Array(MAP_SIZE);
+    const ownerGrid = new Int16Array(MAP_SIZE);
+    const scorchGrid = new Float32Array(MAP_SIZE);
+
+    const cam = {
+      x: MAP_W / 2, y: MAP_H / 2, zoom: 2.2,
+      minZoom: 1.0, maxZoom: 14.0,
+      isDragging: false, dragStartX: 0, dragStartY: 0,
+      camStartX: 0, camStartY: 0, spaceHeld: false
+    };
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function packRGBA(r, g, b, a = 255) {
+      return ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
+    }
+
+    function clamp(v, min, max) {
+      return v < min ? min : v > max ? max : v;
+    }
+
+    function formatNum(n) {
+      n = Math.floor(n);
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 10000) return (n / 1000).toFixed(1) + 'K';
+      if (n >= 1000) return (n / 1000).toFixed(2) + 'K';
+      return String(n);
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showToast(text, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = text;
+      eventFeed.appendChild(el);
+      if (eventFeed.children.length > 5) eventFeed.removeChild(eventFeed.firstChild);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 320);
+      }, 3200);
+    }
+
+    // --- DIPLOMACY & ALLIANCE SYSTEM ---
+    function allianceKey(idA, idB) {
+      return idA < idB ? `${idA}:${idB}` : `${idB}:${idA}`;
+    }
+
+    function getRelationBonus(idA, idB) {
+      return state.relations.get(allianceKey(idA, idB)) || 0;
+    }
+
+    function modifyRelation(idA, idB, delta) {
+      const key = allianceKey(idA, idB);
+      const cur = state.relations.get(key) || 0;
+      state.relations.set(key, clamp(cur + delta, -40, 45));
+    }
+
+    function areAllied(idA, idB) {
+      if (!idA || !idB || idA === idB) return false;
+      return state.alliances.has(allianceKey(idA, idB));
+    }
+
+    function getNationAllianceCount(nationId) {
+      let count = 0;
+      for (const n of state.nations) {
+        if (n.alive && n.id !== nationId && areAllied(nationId, n.id)) count++;
+      }
+      return count;
+    }
+
+    function getNationPower(nation) {
+      return nation.troops + nation.tileCount * 2.5 + nation.cities * 300;
+    }
+
+    function computeAllianceChance(player, target) {
+      const playerPower = getNationPower(player);
+      const botPower = getNationPower(target);
+      const existingAllies = getNationAllianceCount(target.id);
+      const relBonus = getRelationBonus(player.id, target.id) / 100;
+
+      let chance = (playerPower > botPower ? 0.70 : 0.35) + relBonus;
+      if (player.ideology && player.ideology === target.ideology) chance += 0.22;
+      if (existingAllies > 0) {
+        chance = Math.min(chance, existingAllies === 1 ? 0.65 : 0.58);
+      }
+      return clamp(chance, 0.05, 0.95);
+    }
+
+    function toggleAllianceWith(targetId) {
+      const player = getNation(state.playerId);
+      const target = getNation(targetId);
+      if (!player || !target || !player.alive || !target.alive || target.isPlayer) return;
+
+      const key = allianceKey(player.id, target.id);
+      if (state.alliances.has(key)) {
+        state.alliances.delete(key);
+        modifyRelation(player.id, target.id, -20);
+        showToast(`💔 Вы разорвали альянс с ${target.name}`, 'danger');
+        return;
+      }
+
+      const chance = computeAllianceChance(player, target);
+      if (Math.random() <= chance) {
+        state.alliances.add(key);
+        state.attacks = state.attacks.filter(a =>
+          !((a.attackerId === player.id && a.targetId === target.id) ||
+            (a.attackerId === target.id && a.targetId === player.id))
+        );
+        showToast(`🤝 ${target.name} приняла альянс! (шанс ${Math.round(chance * 100)}%)`, 'success');
+      } else {
+        showToast(`❌ ${target.name} отклонила альянс (шанс был ${Math.round(chance * 100)}%)`, 'danger');
+      }
+    }
+
+    function sendGoldGift(player, target) {
+      if (!player || !target || !player.alive || !target.alive || target.isPlayer) return false;
+      if (player.gold < 100) {
+        showToast('Недостаточно золота для дара! Нужно 100🪙', 'danger');
+        return false;
+      }
+      player.gold -= 100;
+      target.gold += 100;
+      modifyRelation(player.id, target.id, 18);
+      showToast(`🎁 Вы отправили 100🪙 державе ${target.name}. Отношения улучшены!`, 'success');
+      return true;
+    }
+
+    function callAlliesToWar(player, target) {
+      if (!player || !target || !player.alive || !target.alive || target.isPlayer) return false;
+      if (areAllied(player.id, target.id)) {
+        showToast('Нельзя призвать союзников против другого союзника!', 'danger');
+        return false;
+      }
+      const myAllies = state.nations.filter(n => n.alive && !n.isPlayer && areAllied(player.id, n.id) && !areAllied(n.id, target.id));
+      if (myAllies.length === 0) {
+        showToast('У вас нет свободных союзников для призыва в войну!', 'danger');
+        return false;
+      }
+      if (player.gold < 80) {
+        showToast('Нужно 80🪙 для координации совместного удара!', 'danger');
+        return false;
+      }
+      player.gold -= 80;
+      let joined = 0;
+      for (const ally of myAllies) {
+        const sendAmt = Math.floor(ally.troops * 0.45);
+        if (sendAmt >= 40) {
+          launchAttack(ally, target.id, Math.floor(target.centerX), Math.floor(target.centerY), sendAmt);
+          joined++;
+        }
+      }
+      showToast(`📣 Союзники (${joined}) начали наступление на ${target.name}!`, 'success');
+      return true;
+    }
+
+    function offerAllianceToPlayer(bot) {
+      if (state.pendingOfferFromId !== null || areAllied(state.playerId, bot.id)) return;
+      state.pendingOfferFromId = bot.id;
+      document.getElementById('diploOfferText').innerHTML =
+        `<span style="color:${bot.colorHex}">●</span> <b>${bot.name}</b> (${IDEOLOGIES[bot.ideology]}) предлагает военный альянс!`;
+      diploOfferBanner.classList.remove('hidden');
+    }
+
+    function formBotAlliance(botA, botB) {
+      if (!botA || !botB || botA.id === botB.id || areAllied(botA.id, botB.id)) return;
+      state.alliances.add(allianceKey(botA.id, botB.id));
+      state.attacks = state.attacks.filter(a =>
+        !((a.attackerId === botA.id && a.targetId === botB.id) ||
+          (a.attackerId === botB.id && a.targetId === botA.id))
+      );
+    }
+
+    // --- EUROPE MAP GENERATOR (Based on uploaded pathogens-14-00630-g001.jpg) & MOUNTAINS ---
+    function drawEuropePolygonMap() {
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = MAP_W;
+      mCanvas.height = MAP_H;
+      const mCtx = mCanvas.getContext('2d');
+
+      // Blue ocean background matching reference map
+      mCtx.fillStyle = '#1877f2';
+      mCtx.fillRect(0, 0, MAP_W, MAP_H);
+
+      const drawPoly = (pts, fill = '#ffffff') => {
+        mCtx.fillStyle = fill;
+        mCtx.beginPath();
+        mCtx.moveTo(pts[0][0] * MAP_W, pts[0][1] * MAP_H);
+        for (let i = 1; i < pts.length; i++) {
+          mCtx.lineTo(pts[i][0] * MAP_W, pts[i][1] * MAP_H);
+        }
+        mCtx.closePath();
+        mCtx.fill();
+      };
+
+      // 1. Iceland (top-left, faithful silhouette)
+      drawPoly([
+        [0.185, 0.130], [0.205, 0.112], [0.225, 0.118], [0.252, 0.112],
+        [0.285, 0.128], [0.296, 0.155], [0.282, 0.180], [0.245, 0.192],
+        [0.205, 0.185], [0.182, 0.162]
+      ]);
+
+      // 2. Great Britain
+      drawPoly([
+        [0.325, 0.310], [0.355, 0.285], [0.375, 0.312], [0.362, 0.345],
+        [0.382, 0.385], [0.402, 0.435], [0.398, 0.468], [0.335, 0.478],
+        [0.308, 0.472], [0.325, 0.440], [0.322, 0.402], [0.338, 0.370]
+      ]);
+
+      // 3. Ireland
+      drawPoly([
+        [0.268, 0.372], [0.302, 0.358], [0.315, 0.388], [0.300, 0.428],
+        [0.262, 0.432], [0.256, 0.400]
+      ]);
+
+      // 4. Scandinavia + Kola Peninsula + Baltic/Eastern Europe + Mainland Europe
+      drawPoly([
+        // Norway west coast -> North Cape -> Kola
+        [0.445, 0.312], [0.432, 0.268], [0.448, 0.215], [0.485, 0.168],
+        [0.535, 0.122], [0.585, 0.068], [0.645, 0.032], [0.695, 0.035],
+        [0.728, 0.068], [0.768, 0.088], [0.805, 0.105], [0.808, 0.132],
+        [0.755, 0.145], [0.725, 0.132], [0.715, 0.162], [0.748, 0.178],
+        // Eastern border (Russia / Ukraine / Black Sea north)
+        [0.980, 0.178], [0.980, 0.725], [0.920, 0.720], [0.875, 0.715],
+        [0.845, 0.748], [0.822, 0.765], [0.825, 0.815],
+        // Turkey / Anatolia
+        [0.855, 0.818], [0.980, 0.818], [0.980, 0.915], [0.875, 0.918],
+        [0.835, 0.902], [0.822, 0.862], [0.805, 0.845],
+        // Greece & Peloponnese
+        [0.785, 0.848], [0.762, 0.885], [0.742, 0.908], [0.718, 0.885],
+        [0.705, 0.848], [0.685, 0.815],
+        // Adriatic coast & Italy boot
+        [0.648, 0.745], [0.602, 0.692], [0.582, 0.685],
+        [0.618, 0.742], [0.662, 0.792], [0.682, 0.812],
+        [0.658, 0.835], [0.642, 0.875], [0.622, 0.872],
+        [0.612, 0.822], [0.562, 0.748], [0.528, 0.702],
+        // French Riviera -> Spain / Iberia
+        [0.478, 0.708], [0.432, 0.735], [0.415, 0.782], [0.378, 0.848],
+        [0.312, 0.895], [0.235, 0.918], [0.195, 0.892], [0.188, 0.805],
+        [0.175, 0.735], [0.205, 0.722], [0.282, 0.738], [0.342, 0.742],
+        // Bay of Biscay -> Brittany -> Normandy -> Low Countries
+        [0.348, 0.668], [0.315, 0.612], [0.265, 0.585], [0.272, 0.558],
+        [0.328, 0.552], [0.355, 0.525], [0.405, 0.492], [0.435, 0.455],
+        // Jutland / Denmark
+        [0.468, 0.448], [0.462, 0.398], [0.488, 0.388], [0.502, 0.432],
+        // Baltic coast (Germany, Poland, Baltics, Gulf of Finland, Sweden)
+        [0.545, 0.445], [0.595, 0.435], [0.635, 0.405], [0.668, 0.348],
+        [0.665, 0.305], [0.718, 0.292], [0.688, 0.272], [0.628, 0.275],
+        [0.608, 0.215], [0.578, 0.195], [0.555, 0.235], [0.538, 0.312],
+        [0.512, 0.355], [0.485, 0.345], [0.472, 0.298]
+      ]);
+
+      // 5. Mediterranean Islands (Sicily, Sardinia, Corsica, Balearics, Crete, Cyprus)
+      drawPoly([[0.582, 0.875], [0.622, 0.876], [0.608, 0.905]]); // Sicily
+      drawPoly([[0.515, 0.785], [0.536, 0.785], [0.534, 0.842], [0.514, 0.840]]); // Sardinia
+      drawPoly([[0.524, 0.735], [0.537, 0.735], [0.536, 0.772], [0.523, 0.770]]); // Corsica
+      drawPoly([[0.415, 0.818], [0.432, 0.815], [0.428, 0.828]]); // Mallorca
+      drawPoly([[0.735, 0.935], [0.795, 0.938], [0.792, 0.952], [0.736, 0.949]]); // Crete
+      drawPoly([[0.872, 0.932], [0.918, 0.922], [0.932, 0.935], [0.876, 0.944]]); // Cyprus
+
+      // 6. North Africa coast strip at bottom-left
+      drawPoly([
+        [0.145, 0.985], [0.175, 0.942], [0.245, 0.932], [0.335, 0.948],
+        [0.445, 0.938], [0.515, 0.955], [0.535, 0.985]
+      ]);
+
+      const data = mCtx.getImageData(0, 0, MAP_W, MAP_H).data;
+      const mask = new Uint8Array(MAP_SIZE);
+      for (let i = 0; i < MAP_SIZE; i++) {
+        // White land > 235 brightness
+        mask[i] = data[i * 4] > 235 ? 1 : 0;
+      }
+      return mask;
+    }
+
+    function generateMountains() {
+      isMountain.fill(0);
+      // Реальные горные хребты Европы (в нормализованных координатах карты)
+      const ranges = [
+        // Пиренеи (граница Испании и Франции)
+        { x1: 0.25, y1: 0.735, x2: 0.375, y2: 0.752, r: 0.022 },
+        // Альпы (Франция, Швейцария, Италия, Австрия)
+        { x1: 0.455, y1: 0.675, x2: 0.585, y2: 0.635, r: 0.032 },
+        // Апеннины (Италия)
+        { x1: 0.535, y1: 0.695, x2: 0.635, y2: 0.835, r: 0.018 },
+        // Карпаты (Чехия, Словакия, Польша, Украина, Румыния)
+        { x1: 0.625, y1: 0.555, x2: 0.745, y2: 0.615, r: 0.025 },
+        { x1: 0.745, y1: 0.615, x2: 0.735, y2: 0.705, r: 0.023 },
+        // Динарское нагорье и Балканы
+        { x1: 0.615, y1: 0.685, x2: 0.725, y2: 0.815, r: 0.024 },
+        // Скандинавские горы (Норвегия / Швеция)
+        { x1: 0.465, y1: 0.295, x2: 0.555, y2: 0.145, r: 0.028 },
+        { x1: 0.555, y1: 0.145, x2: 0.655, y2: 0.055, r: 0.024 },
+        // Шотландское нагорье
+        { x1: 0.335, y1: 0.345, x2: 0.365, y2: 0.295, r: 0.016 },
+        // Горы Анатолии
+        { x1: 0.845, y1: 0.885, x2: 0.965, y2: 0.875, r: 0.022 }
+      ];
+
+      for (let y = 1; y < MAP_H - 1; y++) {
+        const ny = y / MAP_H;
+        for (let x = 1; x < MAP_W - 1; x++) {
+          const idx = y * MAP_W + x;
+          if (!isLand[idx]) continue;
+          const nx = x / MAP_W;
+
+          let minD = Infinity;
+          for (const rg of ranges) {
+            const d = distToSegment(nx, ny, rg.x1, rg.y1, rg.x2, rg.y2) / rg.r;
+            if (d < minD) minD = d;
+          }
+
+          // Детерминированный рельефный шум для естественных пиков и перевалов
+          const ridgeNoise = Math.sin(x * 0.45 + y * 0.31) * 0.18 + Math.cos(x * 0.27 - y * 0.52) * 0.18;
+          const h = (1.15 - minD) + ridgeNoise;
+
+          if (h > 0.58) {
+            isMountain[idx] = 2; // Высокий горный пик (сильная защита)
+          } else if (h > 0.25) {
+            isMountain[idx] = 1; // Предгорье / холмы (средняя защита)
+          }
+        }
+      }
+    }
+
+    function loadMapFromMask(mask) {
+      isLand.fill(0);
+      isCoast.fill(0);
+      ownerGrid.fill(0);
+      scorchGrid.fill(0);
+
+      let landCount = 0;
+      for (let y = 1; y < MAP_H - 1; y++) {
+        for (let x = 1; x < MAP_W - 1; x++) {
+          const idx = y * MAP_W + x;
+          if (mask[idx]) {
+            isLand[idx] = 1;
+            landCount++;
+          }
+        }
+      }
+      state.totalLandTiles = landCount;
+      generateMountains();
+
+      for (let y = 1; y < MAP_H - 1; y++) {
+        for (let x = 1; x < MAP_W - 1; x++) {
+          const idx = y * MAP_W + x;
+          if (isLand[idx]) {
+            if (!isLand[idx - 1] || !isLand[idx + 1] || !isLand[idx - MAP_W] || !isLand[idx + MAP_W]) {
+              isCoast[idx] = 1;
+            }
+            const m = isMountain[idx];
+            if (m === 2) {
+              // Высокие горы — каменисто-снежный оттенок
+              basePixel32[idx] = packRGBA(148, 155, 168);
+            } else if (m === 1) {
+              // Предгорья
+              basePixel32[idx] = packRGBA(205, 211, 220);
+            } else {
+              basePixel32[idx] = isCoast[idx] ? packRGBA(206, 214, 224) : packRGBA(248, 250, 252);
+            }
+          } else {
+            // Приятный океан в стиле присланной карты
+            const nearLand = isLand[idx - 1] || isLand[idx + 1] || isLand[idx - MAP_W] || isLand[idx + MAP_W];
+            basePixel32[idx] = nearLand ? packRGBA(56, 148, 246) : packRGBA(28, 119, 238);
+          }
+        }
+      }
+      state.dirtyMap = true;
+    }
+
+    // Handle uploaded PNG/JPG contour map (supports both blue-ocean and gray-ocean maps)
+    document.getElementById('mapImageInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const tmp = document.createElement('canvas');
+        tmp.width = MAP_W;
+        tmp.height = MAP_H;
+        const tCtx = tmp.getContext('2d');
+        tCtx.drawImage(img, 0, 0, MAP_W, MAP_H);
+        const px = tCtx.getImageData(0, 0, MAP_W, MAP_H).data;
+
+        const raw = new Uint8Array(MAP_SIZE);
+        for (let i = 0; i < MAP_SIZE; i++) {
+          const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+          const lum = (r + g + b) / 3;
+          const isBlueWater = (b - r > 45 && b > 140);
+          const isGreenMarker = (g - r > 45 && g - b > 45);
+          if (isBlueWater) raw[i] = 0;
+          else if (lum > 235 || isGreenMarker) raw[i] = 1; // White land or green highlight
+          else if (lum < 155) raw[i] = 2;                  // Thin border lines -> heal
+          else raw[i] = 0;                                 // Gray sea
+        }
+
+        // Heal thin border lines between white land regions
+        for (let pass = 0; pass < 3; pass++) {
+          for (let y = 1; y < MAP_H - 1; y++) {
+            for (let x = 1; x < MAP_W - 1; x++) {
+              const idx = y * MAP_W + x;
+              if (raw[idx] === 2) {
+                const landN = (raw[idx - 1] === 1 ? 1 : 0) + (raw[idx + 1] === 1 ? 1 : 0) +
+                              (raw[idx - MAP_W] === 1 ? 1 : 0) + (raw[idx + MAP_W] === 1 ? 1 : 0);
+                raw[idx] = landN >= 2 ? 1 : 0;
+              }
+            }
+          }
+        }
+        for (let i = 0; i < MAP_SIZE; i++) if (raw[i] === 2) raw[i] = 0;
+
+        settings.customLandMask = raw;
+        loadMapFromMask(raw);
+        document.getElementById('mapStatusText').textContent = `✅ Загружена карта: ${file.name}`;
+        showToast('🗺️ Пользовательская карта Европы загружена!', 'success');
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    // --- POLITICAL SYSTEM ---
+    const IDEOLOGIES = {
+      fascism: 'Фашизм', democracy: 'Демократия',
+      monarchism: 'Монархизм', communism: 'Коммунизм'
+    };
+    const IDEOLOGY_KEYS = Object.keys(IDEOLOGIES);
+    function randomIdeology() { return IDEOLOGY_KEYS[Math.floor(Math.random() * IDEOLOGY_KEYS.length)]; }
+    function initPolitics(nation, ideology = randomIdeology()) {
+      nation.ideology = ideology;
+      nation.stability = 52 + Math.random() * 28;
+      nation.partySupport = {};
+      for (const key of IDEOLOGY_KEYS) nation.partySupport[key] = key === ideology ? 58 : 14;
+      nation.partySupport[ideology] = 100 - 14 * 3;
+      nation.puppetOf = null;
+      nation.lastPoliticalUpdate = 0;
+    }
+
+    function sponsorForeignParty(sponsor, target, destabilize = false, silent = false) {
+      if (!sponsor || !target || !sponsor.alive || !target.alive || sponsor.id === target.id || target.puppetOf) return false;
+      if (!sponsor.partySupport) initPolitics(sponsor);
+      if (!target.partySupport) initPolitics(target);
+      const cost = destabilize ? 85 : 65;
+      if (sponsor.gold < cost) return false;
+      sponsor.gold -= cost;
+      const ideology = sponsor.ideology;
+      if (ideology !== target.ideology) {
+        const gain = destabilize ? 7 : 5;
+        const actual = Math.min(gain, Math.max(0, target.partySupport[target.ideology] - 12));
+        target.partySupport[ideology] = clamp(target.partySupport[ideology] + gain, 0, 85);
+        target.partySupport[target.ideology] = Math.max(10, target.partySupport[target.ideology] - actual);
+      }
+      if (destabilize) target.stability = Math.max(5, target.stability - 9);
+      else target.stability = Math.max(5, target.stability - 3);
+      if (!silent) showToast(`💸 ${sponsor.name} профинансировала партию «${IDEOLOGIES[ideology]}» в стране ${target.name}${destabilize ? ' и усилила нестабильность' : ''}.`, 'info');
+      return true;
+    }
+
+    function updatePolitics(dt) {
+      state.politicalTimer = (state.politicalTimer || 0) + dt;
+      if (state.politicalTimer < 2.5) return;
+      state.politicalTimer = 0;
+      for (const nation of state.nations) {
+        if (!nation.alive || nation.tileCount <= 0) continue;
+        if (!nation.partySupport) initPolitics(nation);
+        const wasAttacked = state.attacks.some(a => a.targetId === nation.id);
+        const stabilityTarget = nation.puppetOf ? 62 : (wasAttacked ? 28 : 64);
+        nation.stability += clamp((stabilityTarget - nation.stability) * 0.045, -1.2, 1.2);
+        if (wasAttacked) nation.stability = Math.max(5, nation.stability - 1.1);
+        if (nation.tileCount < 70) nation.stability = Math.max(5, nation.stability - 0.4);
+
+        for (const key of IDEOLOGY_KEYS) {
+          if (key === nation.ideology) continue;
+          const ideologicalNeighbors = state.nations.filter(other => other.alive && other.id !== nation.id && other.ideology === key && other.tileCount > 0);
+          const influence = Math.min(1.5, ideologicalNeighbors.reduce((sum, other) => sum + Math.min(0.35, other.tileCount / Math.max(1, nation.tileCount) * 0.08), 0));
+          const unrest = Math.max(0, (55 - nation.stability) / 55) * 0.55;
+          const gain = Math.min(1.8, 0.12 + influence + unrest);
+          const actualGain = Math.min(gain, Math.max(0, nation.partySupport[nation.ideology] - 10));
+          nation.partySupport[key] = clamp(nation.partySupport[key] + actualGain, 0, 85);
+          nation.partySupport[nation.ideology] = Math.max(10, nation.partySupport[nation.ideology] - actualGain);
+        }
+        nation.partySupport[nation.ideology] = Math.max(10, nation.partySupport[nation.ideology] - 0.05);
+
+        if (!nation.isPlayer && nation.gold >= 180 && Math.random() < 0.10) {
+          const targets = state.nations.filter(other => other.alive && other.id !== nation.id && !other.puppetOf && other.tileCount > 0 && other.ideology !== nation.ideology && other.stability < 58)
+            .sort((a,b) => a.stability - b.stability);
+          if (targets.length) sponsorForeignParty(nation, targets[0], true, true);
+        }
+
+        if (!nation.puppetOf && nation.stability <= 35) {
+          const candidate = IDEOLOGY_KEYS.filter(k => k !== nation.ideology)
+            .sort((a,b) => nation.partySupport[b] - nation.partySupport[a])[0];
+          if (candidate && nation.partySupport[candidate] >= 40) {
+            const sponsors = state.nations.filter(other => other.alive && other.id !== nation.id && other.ideology === candidate && other.tileCount > 0)
+              .sort((a,b) => getNationPower(b) - getNationPower(a));
+            if (sponsors.length) {
+              const sponsor = sponsors[0];
+              nation.ideology = candidate;
+              nation.puppetOf = sponsor.id;
+              nation.stability = 48;
+              nation.partySupport[candidate] = Math.max(55, nation.partySupport[candidate]);
+              state.alliances.add(allianceKey(nation.id, sponsor.id));
+              showToast(`🏛️ Восстание в стране ${nation.name}! Новое правительство поддержано державой ${sponsor.name}. Страна стала марионеткой.`, 'success');
+            }
+          }
+        }
+      }
+    }
+
+    function openPolitics() {
+      const player = getNation(state.playerId);
+      if (!player) return;
+      if (!player.partySupport) initPolitics(player, 'democracy');
+      document.getElementById('playerIdeologySelect').value = player.ideology;
+      const lines = [`<b>${player.name}</b>`, `Правящая партия: <b>${IDEOLOGIES[player.ideology]}</b>`, `Стабильность: <b>${player.stability.toFixed(1)}%</b>`, '<hr style="border-color:rgba(148,163,184,.2)">', '<b>Поддержка партий:</b>'];
+      for (const key of IDEOLOGY_KEYS) lines.push(`${IDEOLOGIES[key]}: <b>${player.partySupport[key].toFixed(1)}%</b>`);
+      if (player.puppetOf) { const master = getNation(player.puppetOf); lines.push(`Марионетка державы: <b>${master ? master.name : 'неизвестно'}</b>`); }
+      document.getElementById('politicsDetails').innerHTML = lines.join('<br>');
+      document.getElementById('politicsModal').classList.remove('hidden');
+    }
+
+    // --- NATIONS & SPAWNING ---
+    function createNation(id, name, colorHex, isPlayer = false) {
+      const rgb = hexToRgb(colorHex);
+      const nation = {
+        id, name, colorHex, rgb,
+        fillColor: rgb,
+        borderColor: {
+          r: Math.floor(rgb.r * 0.52),
+          g: Math.floor(rgb.g * 0.52),
+          b: Math.floor(rgb.b * 0.52)
+        },
+        isPlayer,
+        alive: true,
+        troops: 750,
+        maxTroops: 2600,
+        gold: 140,
+        tileCount: 0,
+        cities: 0, ports: 0, forts: 0,
+        sumX: 0, sumY: 0, centerX: 0, centerY: 0,
+        neutralBorders: [],
+        enemyBorders: new Map(),
+        coastPixels: []
+      };
+      initPolitics(nation, isPlayer ? 'democracy' : randomIdeology());
+      return nation;
+    }
+
+    function getNation(id) {
+      if (!id || id <= 0) return null;
+      return state.nations.find(n => n.id === id) || null;
+    }
+
+    function claimTile(idx, nationId) {
+      const prev = ownerGrid[idx];
+      if (prev === nationId) return;
+      const x = idx % MAP_W;
+      const y = (idx - x) / MAP_W;
+
+      if (prev > 0) {
+        const oldN = getNation(prev);
+        if (oldN) {
+          oldN.tileCount--;
+          oldN.sumX -= x;
+          oldN.sumY -= y;
+          if (oldN.tileCount <= 0 && oldN.alive) {
+            eliminateNation(oldN);
+          }
+        }
+      }
+
+      ownerGrid[idx] = nationId;
+      if (nationId > 0) {
+        const newN = getNation(nationId);
+        if (newN) {
+          newN.tileCount++;
+          newN.sumX += x;
+          newN.sumY += y;
+        }
+      }
+
+      for (let i = state.buildings.length - 1; i >= 0; i--) {
+        const b = state.buildings[i];
+        if (b.idx === idx) {
+          if (b.ownerId > 0) {
+            const oldOwner = getNation(b.ownerId);
+            if (oldOwner) oldOwner[b.type + 's'] = Math.max(0, (oldOwner[b.type + 's'] || 0) - 1);
+          }
+          if (nationId > 0) {
+            b.ownerId = nationId;
+            const newOwner = getNation(nationId);
+            if (newOwner) newOwner[b.type + 's'] = (newOwner[b.type + 's'] || 0) + 1;
+          } else {
+            state.buildings.splice(i, 1);
+          }
+        }
+      }
+
+      state.dirtyMap = true;
+    }
+
+    function eliminateNation(nation) {
+      nation.alive = false;
+      nation.tileCount = 0;
+      nation.troops = 0;
+      if (state.selectedNationId === nation.id) {
+        state.selectedNationId = null;
+        nationCard.classList.add('hidden');
+      }
+      if (state.pendingOfferFromId === nation.id) {
+        state.pendingOfferFromId = null;
+        diploOfferBanner.classList.add('hidden');
+      }
+      if (nation.isPlayer) {
+        triggerEndGame(false);
+      } else {
+        showToast(`🏳️ ${nation.name} разгромлена!`, 'info');
+      }
+    }
+
+    function spawnNationAt(nation, cx, cy, radius = 5) {
+      let placed = 0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (dx * dx + dy * dy <= radius * radius) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx > 0 && nx < MAP_W - 1 && ny > 0 && ny < MAP_H - 1) {
+              const idx = ny * MAP_W + nx;
+              if (isLand[idx] && ownerGrid[idx] === 0) {
+                claimTile(idx, nation.id);
+                placed++;
+              }
+            }
+          }
+        }
+      }
+      if (placed > 0) {
+        nation.centerX = nation.sumX / nation.tileCount;
+        nation.centerY = nation.sumY / nation.tileCount;
+        if (ownerGrid[cy * MAP_W + cx] === nation.id) {
+          placeBuilding(nation, 'city', cx, cy, true);
+        }
+      }
+      return placed > 0;
+    }
+
+    function spawnAllBots(playerX, playerY) {
+      const usedNames = new Set([settings.playerName]);
+      const spawned = [{ x: playerX, y: playerY }];
+
+      for (let i = 0; i < settings.botCount; i++) {
+        const botName = generateRandomBotName(i + 1, usedNames);
+        const bot = createNation(i + 2, botName, BOT_COLORS[i % BOT_COLORS.length], false);
+        let bestX = -1, bestY = -1, bestMinDist = -1;
+
+        for (let attempt = 0; attempt < 110; attempt++) {
+          const rx = 6 + Math.floor(Math.random() * (MAP_W - 12));
+          const ry = 6 + Math.floor(Math.random() * (MAP_H - 12));
+          const idx = ry * MAP_W + rx;
+          if (!isLand[idx] || ownerGrid[idx] !== 0) continue;
+
+          let minDist = Infinity;
+          for (const p of spawned) {
+            const d = Math.hypot(rx - p.x, ry - p.y);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist > bestMinDist) {
+            bestMinDist = minDist;
+            bestX = rx; bestY = ry;
+          }
+        }
+
+        if (bestX !== -1) {
+          state.nations.push(bot);
+          if (spawnNationAt(bot, bestX, bestY, 5)) {
+            spawned.push({ x: bestX, y: bestY });
+          } else {
+            state.nations = state.nations.filter(n => n.id !== bot.id);
+          }
+        }
+      }
+    }
+
+    // --- BUILDINGS & NUKES ---
+    function placeBuilding(nation, type, x, y, free = false) {
+      const idx = y * MAP_W + x;
+      if (ownerGrid[idx] !== nation.id) {
+        if (nation.isPlayer) showToast('Строить можно только на своей территории!', 'danger');
+        return false;
+      }
+      for (const b of state.buildings) {
+        if (Math.hypot(b.x - x, b.y - y) < 4) {
+          if (nation.isPlayer) showToast('Слишком близко к другой постройке!', 'danger');
+          return false;
+        }
+      }
+      if (type === 'port') {
+        let nearWater = false;
+        for (let dy = -2; dy <= 2 && !nearWater; dy++) {
+          for (let dx = -2; dx <= 2 && !nearWater; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H && !isLand[ny * MAP_W + nx]) {
+              nearWater = true;
+            }
+          }
+        }
+        if (!nearWater) {
+          if (nation.isPlayer) showToast('Порт можно построить только у берега!', 'danger');
+          return false;
+        }
+      }
+
+      const cost = free ? 0 : BUILDING_COSTS[type];
+      if (nation.gold < cost) {
+        if (nation.isPlayer) showToast(`Недостаточно золота! Нужно ${cost}🪙`, 'danger');
+        return false;
+      }
+
+      nation.gold -= cost;
+      state.buildings.push({ id: Math.random(), type, x, y, idx, ownerId: nation.id, tradeTimer: 2 + Math.random() * 4 });
+      nation[type + 's'] = (nation[type + 's'] || 0) + 1;
+      if (nation.isPlayer && !free) {
+        state.stats.buildings++;
+        const names = { city: 'Город', port: 'Порт', fort: 'Форт' };
+        showToast(`🏗️ Построен ${names[type]}!`, 'success');
+      }
+      return true;
+    }
+
+    function launchNuke(nation, tx, ty) {
+      const cost = BUILDING_COSTS.nuke;
+      if (nation.gold < cost) {
+        if (nation.isPlayer) showToast(`Недостаточно золота! Нужно ${cost}🪙`, 'danger');
+        return false;
+      }
+      nation.gold -= cost;
+      const sx = nation.centerX || tx;
+      const sy = nation.centerY || ty;
+      const dist = Math.hypot(tx - sx, ty - sy);
+      state.missiles.push({
+        ownerId: nation.id, sx, sy, tx, ty,
+        t: 0, duration: clamp(dist / 65, 1.0, 2.8)
+      });
+      if (nation.isPlayer) state.stats.nukes++;
+      showToast(`☢️ ${nation.name} запустила ядерную ракету!`, 'danger');
+      return true;
+    }
+
+    function detonateNuke(missile) {
+      const cx = Math.floor(missile.tx);
+      const cy = Math.floor(missile.ty);
+      const radius = 13;
+      state.explosions.push({ x: cx, y: cy, r: 1, maxR: radius * 1.6, alpha: 1 });
+
+      const hitNations = new Set();
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d <= radius) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx > 0 && nx < MAP_W - 1 && ny > 0 && ny < MAP_H - 1) {
+              const idx = ny * MAP_W + nx;
+              if (isLand[idx]) {
+                const own = ownerGrid[idx];
+                if (own > 0) hitNations.add(own);
+                if (d < radius * 0.78) claimTile(idx, 0);
+                scorchGrid[idx] = Math.max(scorchGrid[idx], 1.0 - d / radius);
+              }
+            }
+          }
+        }
+      }
+
+      for (let i = state.buildings.length - 1; i >= 0; i--) {
+        const b = state.buildings[i];
+        if (Math.hypot(b.x - cx, b.y - cy) <= radius) {
+          const own = getNation(b.ownerId);
+          if (own) own[b.type + 's'] = Math.max(0, (own[b.type + 's'] || 0) - 1);
+          state.buildings.splice(i, 1);
+        }
+      }
+
+      for (const nid of hitNations) {
+        const n = getNation(nid);
+        if (n && n.alive) n.troops *= 0.58;
+      }
+      state.dirtyMap = true;
+    }
+
+    // --- UNIFORM WAVE-FRONT EXPANSION & MOUNTAIN DEFENSE ---
+    function isAdjacentToNation(x, y, nationId) {
+      const idx = y * MAP_W + x;
+      if (x > 0 && ownerGrid[idx - 1] === nationId) return true;
+      if (x < MAP_W - 1 && ownerGrid[idx + 1] === nationId) return true;
+      if (y > 0 && ownerGrid[idx - MAP_W] === nationId) return true;
+      if (y < MAP_H - 1 && ownerGrid[idx + MAP_W] === nationId) return true;
+      return false;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function cancelPlayerAttacks() {
+      const player = getNation(state.playerId);
+      if (!player) return;
+      let returned = 0;
+      for (let i = state.attacks.length - 1; i >= 0; i--) {
+        if (state.attacks[i].attackerId === player.id) {
+          returned += state.attacks[i].troops;
+          state.attacks.splice(i, 1);
+        }
+      }
+      state.frontlineOrders = [];
+      if (returned > 0) {
+        player.troops = Math.min(player.maxTroops, player.troops + returned);
+        showToast(`🛑 Наступление остановлено, в резерв возвращено ${formatNum(returned)} войск.`, 'info');
+      }
+    }
+
+    function launchAttack(attacker, targetId, clickX, clickY, customTroops = null, stopLine = null) {
+      if (!attacker || !attacker.alive || targetId === attacker.id) return false;
+      if (targetId > 0 && areAllied(attacker.id, targetId)) {
+        if (attacker.isPlayer) showToast('Нельзя атаковать союзника! Сначала разорвите альянс.', 'danger');
+        return false;
+      }
+
+      const sendTroops = customTroops !== null
+        ? Math.floor(customTroops)
+        : Math.floor(attacker.troops * (attacker.isPlayer ? state.attackRatio : 0.48));
+
+      if (sendTroops < 15) return false;
+
+      const isNeutralTarget = (targetId === 0);
+
+      // Если фронт против этой цели уже активен — усиливаем его и обновляем край границы
+      const existing = state.attacks.find(a => a.attackerId === attacker.id && a.targetId === targetId);
+      if (existing) {
+        attacker.troops = Math.max(0, attacker.troops - sendTroops);
+        existing.troops += sendTroops;
+        existing.focusX = clickX;
+        existing.focusY = clickY;
+        if (stopLine) existing.stopLine = stopLine;
+
+        if (isNeutralTarget) {
+          for (let y = 1; y < MAP_H - 1; y++) {
+            for (let x = 1; x < MAP_W - 1; x++) {
+              const idx = y * MAP_W + x;
+              if (isLand[idx] && ownerGrid[idx] === 0 && !existing.visited[idx] && isAdjacentToNation(x, y, attacker.id)) {
+                existing.visited[idx] = 1;
+                existing.currentLayer.push(idx);
+              }
+            }
+          }
+        } else {
+          for (let y = 1; y < MAP_H - 1; y++) {
+            for (let x = 1; x < MAP_W - 1; x++) {
+              const idx = y * MAP_W + x;
+              if (isLand[idx] && ownerGrid[idx] === targetId && !existing.visited[idx] && isAdjacentToNation(x, y, attacker.id)) {
+                existing.visited[idx] = 1;
+                existing.frontier.push(idx);
+              }
+            }
+          }
+        }
+        return true;
+      }
+
+      // 1) НЕЙТРАЛЬНАЯ ТЕРРИТОРИЯ: строго равномерный волновой захват во все стороны
+      if (isNeutralTarget) {
+        const currentLayer = [];
+        const visited = new Uint8Array(MAP_SIZE);
+        for (let y = 1; y < MAP_H - 1; y++) {
+          for (let x = 1; x < MAP_W - 1; x++) {
+            const idx = y * MAP_W + x;
+            if (isLand[idx] && ownerGrid[idx] === 0 && isAdjacentToNation(x, y, attacker.id)) {
+              currentLayer.push(idx);
+              visited[idx] = 1;
+            }
+          }
+        }
+
+        if (currentLayer.length === 0) {
+          return launchNavalInvasion(attacker, 0, clickX, clickY, sendTroops);
+        }
+
+        attacker.troops = Math.max(0, attacker.troops - sendTroops);
+        for (let i = currentLayer.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = currentLayer[i]; currentLayer[i] = currentLayer[j]; currentLayer[j] = tmp;
+        }
+
+        state.attacks.push({
+          mode: 'uniform',
+          attackerId: attacker.id,
+          targetId: 0,
+          troops: sendTroops,
+          currentLayer,
+          nextLayer: [],
+          visited,
+          layerIndex: 0,
+          stopLine
+        });
+        return true;
+      }
+
+      // 2) ВРАЖЕСКАЯ ДЕРЖАВА (БОТ ИЛИ ИГРОК): направленный прорыв к точке клика
+      const frontier = [];
+      const visited = new Uint8Array(MAP_SIZE);
+      for (let y = 1; y < MAP_H - 1; y++) {
+        for (let x = 1; x < MAP_W - 1; x++) {
+          const idx = y * MAP_W + x;
+          if (isLand[idx] && ownerGrid[idx] === targetId && isAdjacentToNation(x, y, attacker.id)) {
+            frontier.push(idx);
+            visited[idx] = 1;
+          }
+        }
+      }
+
+      if (frontier.length === 0) {
+        return launchNavalInvasion(attacker, targetId, clickX, clickY, sendTroops);
+      }
+
+      attacker.troops = Math.max(0, attacker.troops - sendTroops);
+
+      state.attacks.push({
+        mode: 'directed',
+        attackerId: attacker.id,
+        targetId,
+        troops: sendTroops,
+        frontier,
+        visited,
+        focusX: clickX,
+        focusY: clickY,
+        stopLine
+      });
+      return true;
+    }
+
+    function executeFrontlinePlan(player, line) {
+      const dx = line.x2 - line.x1;
+      const dy = line.y2 - line.y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+
+      const mx = (line.x1 + line.x2) * 0.5;
+      const my = (line.y1 + line.y2) * 0.5;
+      let nx = -dy / len;
+      let ny = dx / len;
+
+      let sideA = 0, sideB = 0;
+      for (let step = 4; step <= 26; step += 4) {
+        const ax = Math.floor(mx + nx * step), ay = Math.floor(my + ny * step);
+        const bx = Math.floor(mx - nx * step), by = Math.floor(my - ny * step);
+        if (ax >= 0 && ax < MAP_W && ay >= 0 && ay < MAP_H && ownerGrid[ay * MAP_W + ax] === player.id) sideA++;
+        if (bx >= 0 && bx < MAP_W && by >= 0 && by < MAP_H && ownerGrid[by * MAP_W + bx] === player.id) sideB++;
+      }
+      if (sideB > sideA) {
+        nx = -nx;
+        ny = -ny;
+      }
+
+      const halfSpan = len * 0.5 + 8;
+      const tx = dx / len, ty = dy / len;
+
+      const stopLine = {
+        x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2,
+        mx, my, nx, ny, tx, ty, halfSpan
+      };
+
+      const targets = new Map();
+      const steps = Math.ceil(len * 2);
+      for (let s = 0; s <= steps; s++) {
+        const px = line.x1 + (dx * s) / steps;
+        const py = line.y1 + (dy * s) / steps;
+        for (let d = 0; d <= 36; d += 2) {
+          const sx = Math.floor(px + nx * d);
+          const sy = Math.floor(py + ny * d);
+          if (sx <= 0 || sx >= MAP_W - 1 || sy <= 0 || sy >= MAP_H - 1) continue;
+          const idx = sy * MAP_W + sx;
+          if (!isLand[idx]) continue;
+          const own = ownerGrid[idx];
+          if (own !== player.id && !areAllied(player.id, own) && !targets.has(own)) {
+            targets.set(own, { x: sx, y: sy });
+          }
+        }
+      }
+
+      if (targets.size === 0) {
+        showToast('Вдоль этой линии нет доступных целей для выравнивания!', 'danger');
+        return;
+      }
+
+      const totalBudget = Math.floor(player.troops * state.attackRatio);
+      const perTarget = Math.floor(totalBudget / targets.size);
+      if (perTarget < 15) {
+        showToast('Недостаточно войск для наступления по этой линии!', 'danger');
+        return;
+      }
+
+      for (const [targetId, pos] of targets) {
+        launchAttack(player, targetId, pos.x, pos.y, perTarget, stopLine);
+      }
+
+      state.frontlineOrders.push({ ...stopLine, timer: 14 });
+      showToast('📏 Искусственный фронт задан! Войска выравнивают границу.', 'success');
+    }
+
+    function launchNavalInvasion(attacker, targetId, tx, ty, sendTroops) {
+      let bestStart = -1, bestDist = Infinity;
+      for (let i = 0; i < MAP_SIZE; i++) {
+        if (isCoast[i] && ownerGrid[i] === attacker.id) {
+          const cx = i % MAP_W, cy = (i - cx) / MAP_W;
+          const d = (cx - tx) ** 2 + (cy - ty) ** 2;
+          if (d < bestDist) { bestDist = d; bestStart = i; }
+        }
+      }
+      if (bestStart === -1) {
+        if (attacker.isPlayer) showToast('Нужен выход к морю для десанта!', 'danger');
+        return false;
+      }
+
+      let bestEnd = -1, bestEndDist = Infinity;
+      for (let i = 0; i < MAP_SIZE; i++) {
+        if (isCoast[i] && ownerGrid[i] === targetId) {
+          const cx = i % MAP_W, cy = (i - cx) / MAP_W;
+          const d = (cx - tx) ** 2 + (cy - ty) ** 2;
+          if (d < bestEndDist) { bestEndDist = d; bestEnd = i; }
+        }
+      }
+      if (bestEnd === -1) return false;
+
+      const sx = bestStart % MAP_W, sy = (bestStart - sx) / MAP_W;
+      const ex = bestEnd % MAP_W, ey = (bestEnd - ex) / MAP_W;
+      const dist = Math.hypot(ex - sx, ey - sy);
+      if (dist < 4) return false;
+
+      attacker.troops = Math.max(0, attacker.troops - sendTroops);
+      state.boats.push({
+        ownerId: attacker.id, targetId, troops: sendTroops,
+        sx, sy, ex, ey, x: sx, y: sy,
+        progress: 0, speed: 24 / dist
+      });
+
+      if (attacker.isPlayer) {
+        showToast(`⛵ Отправлен морской десант (${formatNum(sendTroops)} войск)`, 'info');
+      }
+      return true;
+    }
+
+    function hasEnemyFortNear(x, y, enemyId) {
+      for (const b of state.buildings) {
+        if (b.type === 'fort' && b.ownerId === enemyId) {
+          if ((b.x - x) ** 2 + (b.y - y) ** 2 <= 14 * 14) return true;
+        }
+      }
+      return false;
+    }
+
+    function updateAttacks(dt) {
+      for (let i = state.attacks.length - 1; i >= 0; i--) {
+        const atk = state.attacks[i];
+        const attacker = getNation(atk.attackerId);
+        const isEmpty = atk.mode === 'directed'
+          ? (atk.frontier.length === 0)
+          : (atk.currentLayer.length === 0 && atk.nextLayer.length === 0);
+
+        if (!attacker || !attacker.alive || atk.troops <= 1 || isEmpty) {
+          if (attacker && attacker.alive && atk.troops > 0) {
+            attacker.troops = Math.min(attacker.maxTroops, attacker.troops + atk.troops);
+          }
+          state.attacks.splice(i, 1);
+          continue;
+        }
+
+        const defender = atk.targetId > 0 ? getNation(atk.targetId) : null;
+        const frontWidth = atk.mode === 'directed'
+          ? atk.frontier.length
+          : (atk.currentLayer.length + atk.nextLayer.length);
+        let budget = Math.ceil(clamp(frontWidth * 0.28 + Math.sqrt(atk.troops) * 0.45, 8, 120) * dt * 20);
+
+        while (budget > 0 && atk.troops > 1) {
+          let idx = -1;
+
+          if (atk.mode === 'directed') {
+            if (atk.frontier.length === 0) break;
+            // Выбираем участок фронта, ближайший к точке удара (focusX, focusY)
+            let bestPos = 0;
+            let bestScore = Infinity;
+            const sampleCount = Math.min(atk.frontier.length, 28);
+            for (let s = 0; s < sampleCount; s++) {
+              const pos = atk.frontier.length <= 28 ? s : Math.floor(Math.random() * atk.frontier.length);
+              const cand = atk.frontier[pos];
+              const cx = cand % MAP_W;
+              const cy = (cand - cx) / MAP_W;
+              const d = Math.hypot(cx - atk.focusX, cy - atk.focusY) + (isMountain[cand] * 6);
+              if (d < bestScore) {
+                bestScore = d;
+                bestPos = pos;
+              }
+            }
+            idx = atk.frontier[bestPos];
+            atk.frontier[bestPos] = atk.frontier[atk.frontier.length - 1];
+            atk.frontier.pop();
+          } else {
+            // Равномерный волновой захват нейтральных земель
+            if (atk.currentLayer.length === 0) {
+              if (atk.nextLayer.length === 0) break;
+              atk.currentLayer = atk.nextLayer;
+              atk.nextLayer = [];
+              atk.layerIndex++;
+              for (let k = atk.currentLayer.length - 1; k > 0; k--) {
+                const j = Math.floor(Math.random() * (k + 1));
+                const tmp = atk.currentLayer[k]; atk.currentLayer[k] = atk.currentLayer[j]; atk.currentLayer[j] = tmp;
+              }
+            }
+            idx = atk.currentLayer.pop();
+          }
+
+          if (ownerGrid[idx] !== atk.targetId) continue;
+
+          const x = idx % MAP_W;
+          const y = (idx - x) / MAP_W;
+
+          if (atk.stopLine) {
+            const sl = atk.stopLine;
+            const vx = x - sl.mx;
+            const vy = y - sl.my;
+            const signedSide = vx * sl.nx + vy * sl.ny;
+            const alongLine = Math.abs(vx * sl.tx + vy * sl.ty);
+            if (signedSide < -1.2 || alongLine > sl.halfSpan) {
+              continue;
+            }
+          }
+
+          let cost = 1.4;
+          const mLevel = isMountain[idx];
+
+          if (defender && defender.alive) {
+            const defDensity = defender.troops / Math.max(1, defender.tileCount);
+            cost = 3.6 + defDensity * 1.25;
+            if (mLevel === 2) {
+              cost *= 2.4;
+              budget -= 1;
+            } else if (mLevel === 1) {
+              cost *= 1.55;
+            }
+            if (hasEnemyFortNear(x, y, defender.id)) {
+              cost *= 2.3;
+              budget -= 1;
+            }
+          } else {
+            if (mLevel === 2) cost *= 1.8;
+            else if (mLevel === 1) cost *= 1.3;
+          }
+
+          if (atk.troops < cost) {
+            atk.troops = 0;
+            break;
+          }
+
+          atk.troops -= cost;
+          if (defender && defender.alive) {
+            const defLossMult = mLevel === 2 ? 0.38 : (mLevel === 1 ? 0.52 : 0.65);
+            defender.troops = Math.max(0, defender.troops - cost * defLossMult);
+          }
+
+          claimTile(idx, atk.attackerId);
+          budget--;
+
+          if (atk.mode === 'directed') {
+            const nbrs = [idx - 1, idx + 1, idx - MAP_W, idx + MAP_W, idx - MAP_W - 1, idx - MAP_W + 1, idx + MAP_W - 1, idx + MAP_W + 1];
+            for (const nb of nbrs) {
+            if (nb > MAP_W && nb < MAP_SIZE - MAP_W && isLand[nb] && ownerGrid[nb] === atk.targetId && !atk.visited[nb]) {
+              atk.visited[nb] = 1;
+              atk.frontier.push(nb);
+            }
+          }
+        } else {
+          const useDiagonals = (atk.layerIndex % 2 === 1);
+          const nbrs = useDiagonals
+            ? [idx - 1, idx + 1, idx - MAP_W, idx + MAP_W, idx - MAP_W - 1, idx - MAP_W + 1, idx + MAP_W - 1, idx + MAP_W + 1]
+            : [idx - 1, idx + 1, idx - MAP_W, idx + MAP_W];
+
+          for (const nb of nbrs) {
+            if (nb > MAP_W && nb < MAP_SIZE - MAP_W && isLand[nb] && ownerGrid[nb] === atk.targetId && !atk.visited[nb]) {
+              atk.visited[nb] = 1;
+              atk.nextLayer.push(nb);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function updateBoats(dt) {
+    for (let i = state.boats.length - 1; i >= 0; i--) {
+      const boat = state.boats[i];
+      boat.progress += boat.speed * dt;
+      boat.x = boat.sx + (boat.ex - boat.sx) * boat.progress;
+      boat.y = boat.sy + (boat.ey - boat.sy) * boat.progress;
+
+      if (boat.progress >= 1) {
+        const attacker = getNation(boat.ownerId);
+        if (attacker && attacker.alive) {
+          const ex = Math.floor(boat.ex);
+          const ey = Math.floor(boat.ey);
+          const idx = ey * MAP_W + ex;
+          if (isLand[idx]) {
+            const targetNow = ownerGrid[idx];
+            if (targetNow === attacker.id || areAllied(attacker.id, targetNow)) {
+              attacker.troops = Math.min(attacker.maxTroops, attacker.troops + boat.troops);
+            } else {
+              claimTile(idx, attacker.id);
+              launchAttack(attacker, targetNow, ex, ey, boat.troops);
+            }
+          }
+        }
+        state.boats.splice(i, 1);
+      }
+    }
+  }
+
+  function updateTradeShips(dt) {
+    for (const b of state.buildings) {
+      if (b.type !== 'port') continue;
+      b.tradeTimer -= dt;
+      if (b.tradeTimer <= 0) {
+        b.tradeTimer = 6 + Math.random() * 5;
+        const otherPorts = state.buildings.filter(p => p.type === 'port' && p !== b);
+        if (otherPorts.length > 0 && state.tradeShips.length < 40) {
+          const dest = otherPorts[Math.floor(Math.random() * otherPorts.length)];
+          const dist = Math.hypot(dest.x - b.x, dest.y - b.y);
+          if (dist > 8) {
+            state.tradeShips.push({
+              ownerId: b.ownerId,
+              sx: b.x, sy: b.y, ex: dest.x, ey: dest.y,
+              x: b.x, y: b.y, progress: 0, speed: 14 / dist
+            });
+          }
+        }
+      }
+    }
+
+    for (let i = state.tradeShips.length - 1; i >= 0; i--) {
+      const s = state.tradeShips[i];
+      s.progress += s.speed * dt;
+      s.x = s.sx + (s.ex - s.sx) * s.progress;
+      s.y = s.sy + (s.ey - s.sy) * s.progress;
+      if (s.progress >= 1) {
+        const n = getNation(s.ownerId);
+        if (n && n.alive) n.gold += 20;
+        state.tradeShips.splice(i, 1);
+      }
+    }
+  }
+
+  function updateMissiles(dt) {
+    for (let i = state.missiles.length - 1; i >= 0; i--) {
+      const m = state.missiles[i];
+      m.t += dt;
+      if (m.t >= m.duration) {
+        detonateNuke(m);
+        state.missiles.splice(i, 1);
+      }
+    }
+    for (let i = state.explosions.length - 1; i >= 0; i--) {
+      const e = state.explosions[i];
+      e.r += dt * 34;
+      e.alpha -= dt * 0.95;
+      if (e.alpha <= 0) state.explosions.splice(i, 1);
+    }
+    if (state.tickCount % 30 === 0) {
+      let changed = false;
+      for (let i = 0; i < MAP_SIZE; i++) {
+        if (scorchGrid[i] > 0) {
+          scorchGrid[i] = Math.max(0, scorchGrid[i] - 0.04);
+          changed = true;
+        }
+      }
+      if (changed) state.dirtyMap = true;
+    }
+  }
+
+  function updateEconomy(dt) {
+    const diffMult = settings.difficulty === 'insane' ? 1.45
+                   : settings.difficulty === 'hard' ? 1.22
+                   : settings.difficulty === 'easy' ? 0.82 : 1.0;
+
+    for (const n of state.nations) {
+      if (!n.alive || n.tileCount <= 0) continue;
+      n.centerX = n.sumX / n.tileCount;
+      n.centerY = n.sumY / n.tileCount;
+      n.maxTroops = Math.floor(1800 + n.tileCount * 16 + n.cities * 2600);
+
+      const fill = n.troops / Math.max(1, n.maxTroops);
+      const growthCurve = 0.45 + (1 - fill) * 0.95;
+      const baseGrowth = (45 + n.tileCount * 0.36 + n.cities * 55) * growthCurve;
+      const mult = n.isPlayer ? 1.0 : diffMult;
+
+      n.troops = Math.min(n.maxTroops, n.troops + baseGrowth * mult * dt);
+      const goldRate = (2.4 + n.tileCount * 0.018 + n.cities * 2.5 + n.ports * 5.5) * mult;
+      n.gold += goldRate * dt;
+    }
+  }
+
+  function rebuildAllNationBorders() {
+    const nationMap = new Map();
+    for (const n of state.nations) {
+      if (n.alive && n.tileCount > 0) {
+        n.neutralBorders.length = 0;
+        n.enemyBorders.clear();
+        n.coastPixels.length = 0;
+        nationMap.set(n.id, n);
+      }
+    }
+
+    for (let y = 1; y < MAP_H - 1; y++) {
+      for (let x = 1; x < MAP_W - 1; x++) {
+        const idx = y * MAP_W + x;
+        const own = ownerGrid[idx];
+        if (own <= 0) continue;
+        const n = nationMap.get(own);
+        if (!n) continue;
+
+        if (isCoast[idx]) n.coastPixels.push(idx);
+
+        const nbrs = [idx - 1, idx + 1, idx - MAP_W, idx + MAP_W];
+        for (const nb of nbrs) {
+          if (!isLand[nb]) continue;
+          const nbOwn = ownerGrid[nb];
+          if (nbOwn === 0) {
+            n.neutralBorders.push(nb);
+          } else if (nbOwn !== own && !areAllied(own, nbOwn)) {
+            const cur = n.enemyBorders.get(nbOwn);
+            const isMtn = isMountain[nb] > 0 ? 1 : 0;
+            if (!cur) {
+              n.enemyBorders.set(nbOwn, { idx: nb, borderLen: 1, mountainCount: isMtn });
+            } else {
+              cur.borderLen++;
+              cur.mountainCount += isMtn;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function launchBotNavalLanding(bot, allowEnemies = false) {
+      if (bot.coastPixels.length === 0) return false;
+      const myBoats = state.boats.filter(b => b.ownerId === bot.id).length;
+      if (myBoats >= 2) return false;
+
+      const startIdx = bot.coastPixels[Math.floor(Math.random() * bot.coastPixels.length)];
+      const sx = startIdx % MAP_W, sy = (startIdx - sx) / MAP_W;
+
+      let bestIdx = -1, bestDist = Infinity, bestTargetId = 0;
+      for (let i = 0; i < MAP_SIZE; i += 3) {
+        if (!isCoast[i]) continue;
+        const own = ownerGrid[i];
+        if (own === bot.id || areAllied(bot.id, own)) continue;
+        if (own !== 0 && !allowEnemies) continue;
+
+        if (own > 0) {
+          const en = getNation(own);
+          if (!en || !en.alive || en.troops > bot.troops * 1.15) continue;
+        }
+
+        const tx = i % MAP_W, ty = (i - tx) / MAP_W;
+        const d = Math.hypot(tx - sx, ty - sy);
+        if (d >= 5 && d <= 165 && d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+          bestTargetId = own;
+        }
+      }
+      if (bestIdx === -1) return false;
+
+      const tx = bestIdx % MAP_W, ty = (bestIdx - tx) / MAP_W;
+      const sendAmt = Math.floor(bot.troops * 0.45);
+      if (sendAmt < 40) return false;
+      return launchNavalInvasion(bot, bestTargetId, tx, ty, sendAmt);
+    }
+
+    function updateAI() {
+      if (state.tickCount < 4 || state.tickCount % 3 !== 0) return;
+      rebuildAllNationBorders();
+
+      const interval = settings.difficulty === 'insane' ? 6
+                     : settings.difficulty === 'hard' ? 8
+                     : settings.difficulty === 'easy' ? 14 : 10;
+
+      const player = getNation(state.playerId);
+
+      for (const bot of state.nations) {
+        if (bot.isPlayer || !bot.alive || bot.tileCount <= 0) continue;
+        if ((state.tickCount + bot.id) % interval !== 0) continue;
+
+        const activeAttacks = state.attacks.filter(a => a.attackerId === bot.id);
+        const beingAttackedBy = state.attacks.filter(a => a.targetId === bot.id);
+        const isCrisis = bot.tileCount < 150 || beingAttackedBy.length > 0;
+        const myAllies = state.nations.filter(n => n.alive && n.id !== bot.id && areAllied(bot.id, n.id));
+
+        // 1. Дипломатия ботов: союзы по идеологии, в кризисе и предложения игроку
+        if (myAllies.length < 3 && bot.enemyBorders.size > 0 && Math.random() < 0.22) {
+          for (const [neighborId] of bot.enemyBorders) {
+            const neighbor = getNation(neighborId);
+            if (!neighbor || !neighbor.alive) continue;
+            if (neighbor.isPlayer) {
+              if (player && player.alive && state.elapsedSec > 18 && Math.random() < 0.06) {
+                const sameIdeo = bot.ideology === player.ideology;
+                const playerStrong = getNationPower(player) > getNationPower(bot) * 1.15;
+                if (sameIdeo || (isCrisis && playerStrong)) {
+                  offerAllianceToPlayer(bot);
+                }
+              }
+            } else if (neighbor.ideology === bot.ideology && !areAllied(bot.id, neighbor.id)) {
+              formBotAlliance(bot, neighbor);
+              break;
+            }
+          }
+        }
+
+        if (isCrisis && bot.enemyBorders.size > 0 && myAllies.length < 2 && Math.random() < 0.09) {
+          for (const [neighborId] of bot.enemyBorders) {
+            const neighbor = getNation(neighborId);
+            if (!neighbor || !neighbor.alive || neighbor.isPlayer) continue;
+            if (neighbor.tileCount > bot.tileCount * 1.35 && Math.random() < 0.45) {
+              formBotAlliance(bot, neighbor);
+              break;
+            }
+          }
+        }
+
+        // 2. Умная застройка (Порты -> Города -> Форты на опасной/горной границе -> Ракеты)
+        if (bot.gold >= 210 && bot.coastPixels.length > 0 && bot.ports < Math.max(1, Math.floor(bot.tileCount / 420))) {
+          const pIdx = bot.coastPixels[Math.floor(Math.random() * bot.coastPixels.length)];
+          placeBuilding(bot, 'port', pIdx % MAP_W, Math.floor(pIdx / MAP_W));
+        } else if (bot.gold >= 165 && bot.cities < Math.max(2, Math.floor(bot.tileCount / 280))) {
+          const cx = Math.floor(bot.centerX + (Math.random() - 0.5) * 10);
+          const cy = Math.floor(bot.centerY + (Math.random() - 0.5) * 10);
+          if (cx > 1 && cx < MAP_W - 2 && cy > 1 && cy < MAP_H - 2 && ownerGrid[cy * MAP_W + cx] === bot.id) {
+            placeBuilding(bot, 'city', cx, cy);
+          }
+        } else if (bot.gold >= 140 && bot.enemyBorders.size > 0 && bot.forts < Math.max(1, Math.floor(bot.tileCount / 450))) {
+          const firstEntry = bot.enemyBorders.values().next().value;
+          if (firstEntry !== undefined) {
+            const bx = firstEntry.idx % MAP_W, by = Math.floor(firstEntry.idx / MAP_W);
+            const fx = clamp(Math.floor((bx + bot.centerX) * 0.5), 2, MAP_W - 3);
+            const fy = clamp(Math.floor((by + bot.centerY) * 0.5), 2, MAP_H - 3);
+            if (ownerGrid[fy * MAP_W + fx] === bot.id) placeBuilding(bot, 'fort', fx, fy);
+          }
+        } else if (bot.gold >= 560 && state.elapsedSec > 45 && bot.enemyBorders.size > 0) {
+          let nukeTarget = null, maxTiles = 0;
+          for (const [eid] of bot.enemyBorders) {
+            const en = getNation(eid);
+            if (en && en.alive && en.tileCount > maxTiles) { maxTiles = en.tileCount; nukeTarget = en; }
+          }
+          if (nukeTarget) launchNuke(bot, Math.floor(nukeTarget.centerX), Math.floor(nukeTarget.centerY));
+        }
+
+        // 3. Накопление ударного кулака
+        const reserveThreshold = isCrisis ? bot.maxTroops * 0.16 : bot.maxTroops * 0.24;
+        if (bot.troops < reserveThreshold) continue;
+
+        // 4. Экспансия на пустые земли (отдаём приоритет равнинам перед горами)
+        const hasNeutralWave = activeAttacks.some(a => a.targetId === 0);
+        if (bot.neutralBorders.length > 0 && !hasNeutralWave) {
+          let pick = bot.neutralBorders[Math.floor(Math.random() * bot.neutralBorders.length)];
+          if (isMountain[pick] > 0) {
+            const alt = bot.neutralBorders[Math.floor(Math.random() * bot.neutralBorders.length)];
+            if (isMountain[alt] === 0) pick = alt;
+          }
+          const sendAmt = Math.floor(bot.troops * 0.48);
+          if (sendAmt >= 40) {
+            launchAttack(bot, 0, pick % MAP_W, Math.floor(pick / MAP_W), sendAmt);
+            continue;
+          }
+        }
+
+        // Островные десанты (сначала на свободные берега, затем на вражеские!)
+        if (bot.neutralBorders.length === 0 && bot.enemyBorders.size === 0 && bot.troops >= bot.maxTroops * 0.30) {
+          if (launchBotNavalLanding(bot, true)) continue;
+        }
+
+        // 5. Тактика войны: учёт горного рельефа, поддержка союзников и добивание слабых
+        if (bot.enemyBorders.size > 0 && activeAttacks.length < 2) {
+          let bestEnemy = null;
+          let bestScore = -Infinity;
+
+          for (const [enemyId, info] of bot.enemyBorders) {
+            const enemy = getNation(enemyId);
+            if (!enemy || !enemy.alive) continue;
+            if (enemy.puppetOf === bot.id || bot.puppetOf === enemy.id) continue;
+
+            const ratio = bot.troops / Math.max(40, enemy.troops);
+            const allyFightingThisEnemy = myAllies.some(ally =>
+              state.attacks.some(a => a.attackerId === ally.id && a.targetId === enemyId)
+            );
+            const enemyAttackingMe = beingAttackedBy.some(a => a.attackerId === enemyId);
+            const mountainShare = info.mountainCount / Math.max(1, info.borderLen);
+
+            let score = ratio * 100;
+            score -= mountainShare * 45; // Не лезем в лоб на горные хребты без перевеса
+            if (bot.ideology && bot.ideology === enemy.ideology) score -= 125;
+            if (allyFightingThisEnemy) score += 90;
+            if (enemyAttackingMe) score += 70;
+            if (enemy.tileCount < 170) score += 60;
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestEnemy = { enemy, borderIdx: info.idx, ratio, allyFightingThisEnemy, enemyAttackingMe, mountainShare };
+            }
+          }
+
+          if (bestEnemy) {
+            const baseMinRatio = settings.difficulty === 'insane' ? 0.75
+                               : settings.difficulty === 'hard' ? 0.88
+                               : settings.difficulty === 'easy' ? 1.25 : 1.02;
+            const minRatio = baseMinRatio + bestEnemy.mountainShare * 0.35;
+
+            if (bestEnemy.ratio >= minRatio || bestEnemy.allyFightingThisEnemy || bestEnemy.enemyAttackingMe) {
+              const sendAmt = Math.floor(bot.troops * 0.52);
+              if (sendAmt >= 50) {
+                launchAttack(
+                  bot,
+                  bestEnemy.enemy.id,
+                  bestEnemy.borderIdx % MAP_W,
+                  Math.floor(bestEnemy.borderIdx / MAP_W),
+                  sendAmt
+                );
+                continue;
+              }
+            }
+          }
+
+          // Морской обход, если на суше гористая/сильная оборона
+          if (bot.troops >= bot.maxTroops * 0.45 && Math.random() < 0.28) {
+            launchBotNavalLanding(bot, true);
+          }
+        }
+      }
+    }
+
+    // --- RENDERING ---
+    function rebuildMapBuffer() {
+      for (let i = 0; i < MAP_SIZE; i++) {
+        const own = ownerGrid[i];
+        if (own === 0) {
+          if (scorchGrid[i] > 0.05) {
+            const sc = scorchGrid[i];
+            const base = basePixel32[i];
+            const r = Math.floor((base & 255) * (1 - sc * 0.65));
+            const g = Math.floor(((base >> 8) & 255) * (1 - sc * 0.72));
+            const b = Math.floor(((base >> 16) & 255) * (1 - sc * 0.72));
+            imgBuf32[i] = packRGBA(r, g, b);
+          } else {
+            imgBuf32[i] = basePixel32[i];
+          }
+        } else {
+          const n = getNation(own);
+          if (!n) { imgBuf32[i] = basePixel32[i]; continue; }
+          const isBorder = (ownerGrid[i - 1] !== own) || (ownerGrid[i + 1] !== own) ||
+                           (ownerGrid[i - MAP_W] !== own) || (ownerGrid[i + MAP_W] !== own);
+          const col = isBorder ? n.borderColor : n.fillColor;
+          const sc = scorchGrid[i];
+          const m = isMountain[i];
+
+          // Рельеф гор просвечивает сквозь цвет державы (хребты и заснеженные вершины)
+          let r = col.r, g = col.g, b = col.b;
+          if (!isBorder && m > 0) {
+            if (m === 2) {
+              // Высокий пик: смешиваем с тёмным камнем и снежным гребнем
+              const ridge = ((i % MAP_W) + Math.floor(i / MAP_W)) % 2 === 0 ? 1.18 : 0.72;
+              r = Math.floor((r * 0.58 + 115 * 0.42) * ridge);
+              g = Math.floor((g * 0.58 + 122 * 0.42) * ridge);
+              b = Math.floor((b * 0.58 + 135 * 0.42) * ridge);
+            } else {
+              r = Math.floor(r * 0.84);
+              g = Math.floor(g * 0.84);
+              b = Math.floor(b * 0.86);
+            }
+          }
+
+          const mult = 1 - sc * 0.6;
+          imgBuf32[i] = packRGBA(
+            clamp(Math.floor(r * mult), 0, 255),
+            clamp(Math.floor(g * mult), 0, 255),
+            clamp(Math.floor(b * mult), 0, 255)
+          );
+        }
+      }
+      offCtx.putImageData(imgData, 0, 0);
+      state.dirtyMap = false;
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: (wx - cam.x) * cam.zoom + canvas.width / 2,
+        y: (wy - cam.y) * cam.zoom + canvas.height / 2
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - canvas.width / 2) / cam.zoom + cam.x,
+        y: (sy - canvas.height / 2) / cam.zoom + cam.y
+      };
+    }
+
+    function render() {
+      if (state.dirtyMap) rebuildMapBuffer();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offCanvas, 0, 0);
+
+      // Trade ships
+      for (const s of state.tradeShips) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 1.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Naval invasion boats
+      for (const b of state.boats) {
+        const n = getNation(b.ownerId);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = 0.5;
+        ctx.setLineDash([1.5, 1.5]);
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = n ? n.colorHex : '#fff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Buildings
+      for (const b of state.buildings) {
+        if (b.type === 'fort') {
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.lineWidth = 0.45;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '3.3px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const icon = b.type === 'city' ? '🏙️' : b.type === 'port' ? '⚓' : '🛡️';
+        ctx.fillText(icon, b.x, b.y + 0.15);
+      }
+
+      // Nuclear Missiles
+      for (const m of state.missiles) {
+        const p = m.t / m.duration;
+        const mx = m.sx + (m.tx - m.sx) * p;
+        const my = m.sy + (m.ty - m.sy) * p;
+        const arcH = Math.sin(p * Math.PI) * 30;
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(m.sx, m.sy);
+        ctx.lineTo(m.tx, m.ty);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(mx, my - arcH, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(mx, my - arcH, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Explosions
+      for (const e of state.explosions) {
+        const grad = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
+        grad.addColorStop(0, `rgba(255, 255, 240, ${e.alpha})`);
+        grad.addColorStop(0.45, `rgba(251, 146, 60, ${e.alpha * 0.85})`);
+        grad.addColorStop(1, `rgba(225, 29, 72, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Active Frontline Orders
+      for (let i = state.frontlineOrders.length - 1; i >= 0; i--) {
+        const fl = state.frontlineOrders[i];
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([2.5, 2]);
+        ctx.beginPath();
+        ctx.moveTo(fl.x1, fl.y1);
+        ctx.lineTo(fl.x2, fl.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Currently Dragging Frontline Tool Preview
+      if (state.drawingLine) {
+        const dl = state.drawingLine;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([2, 1.5]);
+        ctx.beginPath();
+        ctx.moveTo(dl.x1, dl.y1);
+        ctx.lineTo(dl.x2, dl.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(dl.x1, dl.y1, 1.6, 0, Math.PI * 2);
+        ctx.arc(dl.x2, dl.y2, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Screen-space Nation Labels
+      if (state.phase === 'playing' || state.phase === 'ended') {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const n of state.nations) {
+          if (!n.alive || n.tileCount < 16) continue;
+          const pos = worldToScreen(n.centerX, n.centerY);
+          if (pos.x < -80 || pos.x > canvas.width + 80 || pos.y < -40 || pos.y > canvas.height + 40) continue;
+
+          const size = clamp(Math.sqrt(n.tileCount) * cam.zoom * 0.13, 9, 22);
+          if (size < 9.5 && !n.isPlayer) continue;
+
+          const allyTag = (!n.isPlayer && areAllied(state.playerId, n.id)) ? ' 🤝' : '';
+          ctx.font = `800 ${size.toFixed(1)}px system-ui, sans-serif`;
+          ctx.lineWidth = Math.max(2.5, size * 0.22);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.strokeText(n.name + allyTag, pos.x, pos.y - size * 0.45);
+          ctx.fillStyle = n.isPlayer ? '#ffffff' : '#f8fafc';
+          ctx.fillText(n.name + allyTag, pos.x, pos.y - size * 0.45);
+
+          const subSize = Math.max(8, size * 0.72);
+          ctx.font = `700 ${subSize.toFixed(1)}px system-ui, sans-serif`;
+          const troopStr = formatNum(n.troops);
+          ctx.strokeText(troopStr, pos.x, pos.y + size * 0.55);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillText(troopStr, pos.x, pos.y + size * 0.55);
+        }
+      }
+    }
+
+    // --- HUD & LEADERBOARD ---
+    function openNationCard(nationId) {
+      const n = getNation(nationId);
+      const player = getNation(state.playerId);
+      if (!n || !n.alive || n.isPlayer || !player) {
+        nationCard.classList.add('hidden');
+        return;
+      }
+      state.selectedNationId = nationId;
+      document.getElementById('ncDot').style.background = n.colorHex;
+      document.getElementById('ncName').textContent = n.name;
+
+      const allied = areAllied(player.id, n.id);
+      const existingAllies = getNationAllianceCount(n.id);
+      const chancePct = Math.round(computeAllianceChance(player, n) * 100);
+      const relBonus = getRelationBonus(player.id, n.id);
+
+      const share = ((n.tileCount / Math.max(1, state.totalLandTiles)) * 100).toFixed(1);
+      document.getElementById('ncStats').innerHTML = `
+        Войска: <b>${formatNum(n.troops)}</b> / ${formatNum(n.maxTroops)}<br>
+        Территория: <b>${share}%</b> (${n.tileCount} пикс.)<br>
+        Союзников: <b>${existingAllies}</b> • Отношения: <b>${relBonus >= 0 ? '+' + relBonus : relBonus}</b> • Шанс: <b>${chancePct}%</b><br>
+        Идеология: <b>${IDEOLOGIES[n.ideology] || '—'}</b> • Стабильность: <b>${n.stability ? n.stability.toFixed(1) : 0}%</b><br>
+        ${n.puppetOf ? `Марионетка: <b>${getNation(n.puppetOf)?.name || '—'}</b><br>` : ''}
+        Оппозиция: <b>${Math.max(...IDEOLOGY_KEYS.filter(k => k !== n.ideology).map(k => n.partySupport?.[k] || 0)).toFixed(1)}%</b>
+      `;
+      document.getElementById('ncGiftBtn').disabled = player.gold < 100;
+      document.getElementById('ncCallWarBtn').disabled = player.gold < 80 || allied;
+      document.getElementById('ncSponsorBtn').disabled = player.gold < 65 || !!n.puppetOf || n.ideology === player.ideology;
+      document.getElementById('ncDestabilizeBtn').disabled = player.gold < 85 || !!n.puppetOf;
+      const allyBtn = document.getElementById('ncAllyBtn');
+      allyBtn.textContent = allied ? '💔 Разорвать' : `🤝 Альянс (${chancePct}%)`;
+      nationCard.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      const player = getNation(state.playerId);
+      if (!player) return;
+
+      document.getElementById('troopsText').textContent = formatNum(player.troops);
+      document.getElementById('maxTroopsText').textContent = '/ ' + formatNum(player.maxTroops);
+      const pct = clamp((player.troops / Math.max(1, player.maxTroops)) * 100, 0, 100);
+      document.getElementById('troopsBar').style.width = pct.toFixed(1) + '%';
+      document.getElementById('goldText').textContent = formatNum(player.gold);
+
+      const sendPreview = Math.floor(player.troops * state.attackRatio);
+      document.getElementById('attackPctText').textContent = Math.round(state.attackRatio * 100) + '%';
+      document.getElementById('attackPreviewText').textContent = formatNum(sendPreview) + ' войск';
+      document.getElementById('matchTimer').textContent = formatTime(state.elapsedSec);
+
+      if (state.tickCount % 10 === 0) {
+        const sorted = [...state.nations].filter(n => n.alive && n.tileCount > 0).sort((a, b) => b.tileCount - a.tileCount);
+        const listEl = document.getElementById('leaderboardList');
+        listEl.innerHTML = '';
+
+        sorted.forEach((n, idx) => {
+          const share = ((n.tileCount / Math.max(1, state.totalLandTiles)) * 100).toFixed(1);
+          const allied = !n.isPlayer && areAllied(state.playerId, n.id);
+          const activeFronts = state.attacks.filter(a => a.attackerId === n.id).length;
+          const statusTag = n.isPlayer
+            ? 'ВЫ'
+            : (allied ? '🤝' : (activeFronts > 0 ? `⚔️${activeFronts}` : '⏳'));
+
+          const row = document.createElement('div');
+          row.className = `lb-row ${n.isPlayer ? 'me' : ''}`;
+          row.title = `Войска: ${Math.floor(n.troops)}/${n.maxTroops} | Золото: ${Math.floor(n.gold)} | Клеток: ${n.tileCount} | Идеология: ${IDEOLOGIES[n.ideology]}`;
+          row.innerHTML = `
+            <div class="lb-name-wrap">
+              <span style="color:var(--muted); width:18px;">${idx + 1}.</span>
+              <span class="lb-dot" style="background:${n.colorHex}"></span>
+              <span class="lb-name">${n.name}</span>
+              <span style="font-size:10px; color:#cbd5e1; opacity:0.85;">${statusTag}</span>
+            </div>
+            <div class="lb-vals">
+              <span style="color:#e2e8f0" title="Войска">⚔️${formatNum(n.troops)}</span>
+              <span style="color:#94a3b8" title="Клеток суши">${n.tileCount}п</span>
+              <span style="color:var(--accent); font-weight:700;">${share}%</span>
+              ${!n.isPlayer ? `<button type="button" class="ally-btn ${allied ? 'allied' : ''}" data-ally-id="${n.id}" title="${allied ? 'Разорвать альянс' : 'Предложить альянс'}">${allied ? '🤝' : '+🤝'}</button>` : ''}
+            </div>
+          `;
+          if (!n.isPlayer) {
+            row.onclick = () => openNationCard(n.id);
+          }
+          listEl.appendChild(row);
+        });
+
+        listEl.querySelectorAll('[data-ally-id]').forEach(btn => {
+          btn.onclick = e => {
+            e.stopPropagation();
+            const tid = parseInt(btn.dataset.allyId, 10);
+            toggleAllianceWith(tid);
+            if (state.selectedNationId === tid) openNationCard(tid);
+          };
+        });
+
+        if (state.selectedNationId) openNationCard(state.selectedNationId);
+
+        if (player.alive && player.tileCount / Math.max(1, state.totalLandTiles) >= 0.80) {
+          triggerEndGame(true);
+        }
+      }
+    }
+
+    function triggerEndGame(victory) {
+      if (state.phase === 'ended') return;
+      state.phase = 'ended';
+      const player = getNation(state.playerId);
+      const share = player ? ((player.tileCount / Math.max(1, state.totalLandTiles)) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('endIcon').textContent = victory ? '🏆' : '💀';
+      document.getElementById('endTitle').textContent = victory ? 'Победа!' : 'Поражение';
+      document.getElementById('endSubtitle').textContent = victory
+        ? 'Вы установили контроль над 80% Европы!'
+        : 'Ваша держава пала под натиском противников.';
+      document.getElementById('statTime').textContent = formatTime(state.elapsedSec);
+      document.getElementById('statControl').textContent = share + '%';
+      document.getElementById('statBuildings').textContent = state.stats.buildings;
+      document.getElementById('statNukes').textContent = state.stats.nukes;
+      endModal.classList.remove('hidden');
+    }
+
+    // --- MATCH LIFECYCLE ---
+    function fitCameraToMap() {
+      cam.x = MAP_W / 2;
+      cam.y = MAP_H / 2;
+      const zx = (canvas.width * 0.94) / MAP_W;
+      const zy = (canvas.height * 0.88) / MAP_H;
+      cam.zoom = clamp(Math.min(zx, zy), 1.0, 6.0);
+      cam.minZoom = Math.min(zx, zy) * 0.7;
+    }
+
+    function startNewMatch() {
+      settings.playerName = document.getElementById('playerNameInput').value.trim() || 'Игрок';
+      state.phase = 'spawn';
+      state.paused = false;
+      state.elapsedSec = 0;
+      state.tickCount = 0;
+      state.politicalTimer = 0;
+      state.selectedNationId = null;
+      state.pendingOfferFromId = null;
+      state.nations = [];
+      state.alliances.clear();
+      state.relations.clear();
+      state.attacks = [];
+      state.buildings = [];
+      state.boats = [];
+      state.tradeShips = [];
+      state.missiles = [];
+      state.explosions = [];
+      state.frontlineOrders = [];
+      state.drawingLine = null;
+      state.stats = { buildings: 0, nukes: 0 };
+      setBuildMode('attack');
+
+      const mask = settings.customLandMask || drawEuropePolygonMap();
+      loadMapFromMask(mask);
+      fitCameraToMap();
+
+      lobbyModal.classList.add('hidden');
+      endModal.classList.add('hidden');
+      nationCard.classList.add('hidden');
+      diploOfferBanner.classList.add('hidden');
+      spawnBanner.classList.remove('hidden');
+      topHud.classList.remove('hidden');
+      leaderboardHud.classList.add('hidden');
+      bottomHud.classList.add('hidden');
+    }
+
+    function finalizeSpawn(wx, wy) {
+      const x = Math.floor(wx);
+      const y = Math.floor(wy);
+      if (x < 2 || x >= MAP_W - 2 || y < 2 || y >= MAP_H - 2) return;
+      if (!isLand[y * MAP_W + x]) {
+        showToast('Выберите участок суши для высадки!', 'danger');
+        return;
+      }
+
+      const player = createNation(1, settings.playerName, settings.playerColor, true);
+      state.nations.push(player);
+      spawnNationAt(player, x, y, 5);
+      spawnAllBots(x, y);
+
+      state.phase = 'playing';
+      spawnBanner.classList.add('hidden');
+      leaderboardHud.classList.remove('hidden');
+      bottomHud.classList.remove('hidden');
+      showToast('⚔️ Партия началась! Используйте горы для обороны и заключайте альянсы.', 'success');
+    }
+
+    function setBuildMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll('#bottomHud [data-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+    }
+
+    // --- INPUT ---
+    function handleMapClick(clientX, clientY) {
+      const w = screenToWorld(clientX, clientY);
+      const x = Math.floor(w.x);
+      const y = Math.floor(w.y);
+      if (x < 0 || x >= MAP_W || y < 0 || y >= MAP_H) return;
+
+      if (state.phase === 'spawn') {
+        finalizeSpawn(x, y);
+        return;
+      }
+      if (state.phase !== 'playing') return;
+
+      const player = getNation(state.playerId);
+      if (!player || !player.alive) return;
+
+      if (state.mode === 'nuke') {
+        if (launchNuke(player, x, y)) setBuildMode('attack');
+        return;
+      }
+      if (state.mode === 'city' || state.mode === 'port' || state.mode === 'fort') {
+        if (placeBuilding(player, state.mode, x, y)) setBuildMode('attack');
+        return;
+      }
+
+      const idx = y * MAP_W + x;
+      if (!isLand[idx]) return;
+      const targetId = ownerGrid[idx];
+      if (targetId === player.id) return;
+
+      if (targetId > 0) openNationCard(targetId);
+      launchAttack(player, targetId, x, y);
+    }
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    let movedDuringDrag = false;
+
+    canvas.addEventListener('mousedown', e => {
+      movedDuringDrag = false;
+      if (e.button === 0 && state.phase === 'playing' && state.mode === 'frontline') {
+        const w = screenToWorld(e.clientX, e.clientY);
+        state.drawingLine = {
+          x1: clamp(w.x, 1, MAP_W - 2),
+          y1: clamp(w.y, 1, MAP_H - 2),
+          x2: clamp(w.x, 1, MAP_W - 2),
+          y2: clamp(w.y, 1, MAP_H - 2)
+        };
+        return;
+      }
+      if (e.button === 1 || e.button === 2 || (e.button === 0 && cam.spaceHeld)) {
+        cam.isDragging = true;
+        cam.dragStartX = e.clientX;
+        cam.dragStartY = e.clientY;
+        cam.camStartX = cam.x;
+        cam.camStartY = cam.y;
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (state.drawingLine) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        state.drawingLine.x2 = clamp(w.x, 1, MAP_W - 2);
+        state.drawingLine.y2 = clamp(w.y, 1, MAP_H - 2);
+        return;
+      }
+      if (cam.isDragging) {
+        const dx = e.clientX - cam.dragStartX;
+        const dy = e.clientY - cam.dragStartY;
+        if (Math.hypot(dx, dy) > 4) movedDuringDrag = true;
+        cam.x = clamp(cam.camStartX - dx / cam.zoom, 0, MAP_W);
+        cam.y = clamp(cam.camStartY - dy / cam.zoom, 0, MAP_H);
+      }
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (state.drawingLine) {
+        const line = state.drawingLine;
+        state.drawingLine = null;
+        const player = getNation(state.playerId);
+        if (player && player.alive) executeFrontlinePlan(player, line);
+        setBuildMode('attack');
+        return;
+      }
+      if (cam.isDragging) { cam.isDragging = false; return; }
+      if (e.button === 0 && !movedDuringDrag && e.target === canvas) {
+        handleMapClick(e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const before = screenToWorld(e.clientX, e.clientY);
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      cam.zoom = clamp(cam.zoom * factor, cam.minZoom, cam.maxZoom);
+      const after = screenToWorld(e.clientX, e.clientY);
+      cam.x = clamp(cam.x + (before.x - after.x), 0, MAP_W);
+      cam.y = clamp(cam.y + (before.y - after.y), 0, MAP_H);
+    }, { passive: false });
+
+    let touchState = { lastDist: 0, dragged: false };
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1 && state.phase === 'playing' && state.mode === 'frontline') {
+        const w = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+        state.drawingLine = {
+          x1: clamp(w.x, 1, MAP_W - 2),
+          y1: clamp(w.y, 1, MAP_H - 2),
+          x2: clamp(w.x, 1, MAP_W - 2),
+          y2: clamp(w.y, 1, MAP_H - 2)
+        };
+        return;
+      }
+      if (e.touches.length === 1) {
+        touchState.dragged = false;
+        cam.dragStartX = e.touches[0].clientX;
+        cam.dragStartY = e.touches[0].clientY;
+        cam.camStartX = cam.x;
+        cam.camStartY = cam.y;
+      } else if (e.touches.length === 2) {
+        touchState.dragged = true;
+        touchState.lastDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (state.drawingLine && e.touches.length === 1) {
+        const w = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+        state.drawingLine.x2 = clamp(w.x, 1, MAP_W - 2);
+        state.drawingLine.y2 = clamp(w.y, 1, MAP_H - 2);
+        return;
+      }
+      if (e.touches.length === 1) {
+        const dx = e.touches[0].clientX - cam.dragStartX;
+        const dy = e.touches[0].clientY - cam.dragStartY;
+        if (Math.hypot(dx, dy) > 8) touchState.dragged = true;
+        if (touchState.dragged) {
+          cam.x = clamp(cam.camStartX - dx / cam.zoom, 0, MAP_W);
+          cam.y = clamp(cam.camStartY - dy / cam.zoom, 0, MAP_H);
+        }
+      } else if (e.touches.length === 2) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (touchState.lastDist > 0) {
+          cam.zoom = clamp(cam.zoom * (dist / touchState.lastDist), cam.minZoom, cam.maxZoom);
+        }
+        touchState.lastDist = dist;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+      if (state.drawingLine) {
+        const line = state.drawingLine;
+        state.drawingLine = null;
+        const player = getNation(state.playerId);
+        if (player && player.alive) executeFrontlinePlan(player, line);
+        setBuildMode('attack');
+        return;
+      }
+      if (e.changedTouches.length === 1 && !touchState.dragged) {
+        handleMapClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'Tab') {
+        e.preventDefault();
+        toggleLeaderboard();
+      } else if (e.code === 'Space') {
+        cam.spaceHeld = true;
+        if (state.phase === 'playing') { e.preventDefault(); togglePause(); }
+      } else if (e.key === '1') setBuildMode('city');
+      else if (e.key === '2') setBuildMode('port');
+      else if (e.key === '3') setBuildMode('fort');
+      else if (e.key === '4') setBuildMode('nuke');
+      else if (e.key === '6') {
+        setBuildMode('frontline');
+        showToast('📏 Режим искусственного фронта: проведите линию на карте', 'info');
+      } else if (e.key === 'x' || e.key === 'X' || e.key === 'ч' || e.key === 'Ч') {
+        cancelPlayerAttacks();
+      } else if (e.key === 'Escape') {
+        state.drawingLine = null;
+        setBuildMode('attack');
+      }
+    });
+
+    window.addEventListener('keyup', e => { if (e.code === 'Space') cam.spaceHeld = false; });
+
+    function togglePause() {
+      state.paused = !state.paused;
+      document.getElementById('pauseBtn').textContent = state.paused ? '▶️' : '⏸️';
+    }
+
+    function toggleLeaderboard() {
+      const collapsed = leaderboardHud.classList.toggle('collapsed');
+      const btn = document.getElementById('toggleLbBtn');
+      btn.textContent = collapsed ? '📊' : '—';
+      btn.title = collapsed ? 'Развернуть таблицу лидеров [Tab]' : 'Свернуть таблицу лидеров [Tab]';
+    }
+
+    function initUI() {
+      document.getElementById('toggleLbBtn').onclick = toggleLeaderboard;
+      const swatchContainer = document.getElementById('colorSwatches');
+      PRESET_COLORS.forEach((col, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `swatch ${i === 0 ? 'active' : ''}`;
+        btn.style.background = col;
+        btn.onclick = () => {
+          settings.playerColor = col;
+          swatchContainer.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        };
+        swatchContainer.appendChild(btn);
+      });
+
+      document.querySelectorAll('#botCountSelector .pill-btn').forEach(btn => {
+        btn.onclick = () => {
+          settings.botCount = parseInt(btn.dataset.bots, 10);
+          document.querySelectorAll('#botCountSelector .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        };
+      });
+
+      document.querySelectorAll('#diffSelector .pill-btn').forEach(btn => {
+        btn.onclick = () => {
+          settings.difficulty = btn.dataset.diff;
+          document.querySelectorAll('#diffSelector .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        };
+      });
+
+      document.getElementById('startGameBtn').onclick = startNewMatch;
+
+      document.getElementById('randomSpawnBtn').onclick = () => {
+        for (let tries = 0; tries < 600; tries++) {
+          const rx = 10 + Math.floor(Math.random() * (MAP_W - 20));
+          const ry = 10 + Math.floor(Math.random() * (MAP_H - 20));
+          if (isLand[ry * MAP_W + rx]) { finalizeSpawn(rx, ry); return; }
+        }
+      };
+
+      document.getElementById('diploAcceptBtn').onclick = () => {
+        const bot = getNation(state.pendingOfferFromId);
+        if (bot && bot.alive) {
+          state.alliances.add(allianceKey(state.playerId, bot.id));
+          state.attacks = state.attacks.filter(a =>
+            !((a.attackerId === state.playerId && a.targetId === bot.id) ||
+              (a.attackerId === bot.id && a.targetId === state.playerId))
+          );
+          showToast(`🤝 Вы заключили альянс с державой ${bot.name}!`, 'success');
+        }
+        state.pendingOfferFromId = null;
+        diploOfferBanner.classList.add('hidden');
+      };
+
+      document.getElementById('diploDeclineBtn').onclick = () => {
+        state.pendingOfferFromId = null;
+        diploOfferBanner.classList.add('hidden');
+      };
+
+      document.getElementById('pauseBtn').onclick = togglePause;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.speed = parseInt(btn.dataset.speed, 10);
+          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        };
+      });
+
+      document.getElementById('menuBtn').onclick = () => {
+        document.getElementById('politicsModal').classList.add('hidden');
+        diploOfferBanner.classList.add('hidden');
+        state.phase = 'lobby';
+        lobbyModal.classList.remove('hidden');
+        spawnBanner.classList.add('hidden');
+        topHud.classList.add('hidden');
+        leaderboardHud.classList.add('hidden');
+        bottomHud.classList.add('hidden');
+        nationCard.classList.add('hidden');
+      };
+
+      document.getElementById('politicsBtn').onclick = openPolitics;
+      document.getElementById('politicsClose').onclick = () => document.getElementById('politicsModal').classList.add('hidden');
+      document.getElementById('playerIdeologySelect').onchange = e => {
+        const player = getNation(state.playerId);
+        if (!player) return;
+        const next = e.target.value;
+        if (player.ideology !== next) {
+          player.ideology = next;
+          player.partySupport[next] = Math.max(player.partySupport[next] || 0, 58);
+          player.stability = Math.max(25, player.stability - 3);
+          showToast(`Правящая партия изменена: ${IDEOLOGIES[next]}.`, 'info');
+          openPolitics();
+        }
+      };
+      document.getElementById('helpBtn').onclick = () => helpModal.classList.remove('hidden');
+      document.getElementById('closeHelpBtn').onclick = () => helpModal.classList.add('hidden');
+      document.getElementById('ncClose').onclick = () => {
+        state.selectedNationId = null;
+        nationCard.classList.add('hidden');
+      };
+      document.getElementById('ncGiftBtn').onclick = () => {
+        const player = getNation(state.playerId), target = getNation(state.selectedNationId);
+        if (sendGoldGift(player, target)) openNationCard(target.id);
+      };
+      document.getElementById('ncCallWarBtn').onclick = () => {
+        const player = getNation(state.playerId), target = getNation(state.selectedNationId);
+        if (callAlliesToWar(player, target)) openNationCard(target.id);
+      };
+      document.getElementById('ncSponsorBtn').onclick = () => {
+        const player = getNation(state.playerId), target = getNation(state.selectedNationId);
+        if (sponsorForeignParty(player, target, false)) openNationCard(target.id);
+      };
+      document.getElementById('ncDestabilizeBtn').onclick = () => {
+        const player = getNation(state.playerId), target = getNation(state.selectedNationId);
+        if (sponsorForeignParty(player, target, true)) openNationCard(target.id);
+      };
+      document.getElementById('ncAllyBtn').onclick = () => {
+        if (state.selectedNationId) {
+          toggleAllianceWith(state.selectedNationId);
+          openNationCard(state.selectedNationId);
+        }
+      };
+      document.getElementById('ncAttackBtn').onclick = () => {
+        const player = getNation(state.playerId);
+        const target = getNation(state.selectedNationId);
+        if (player && target) {
+          launchAttack(player, target.id, Math.floor(target.centerX), Math.floor(target.centerY));
+        }
+      };
+
+      document.getElementById('attackSlider').oninput = e => {
+        state.attackRatio = parseInt(e.target.value, 10) / 100;
+      };
+      document.querySelectorAll('#bottomHud [data-mode]').forEach(btn => {
+        btn.onclick = () => setBuildMode(btn.dataset.mode);
+      });
+      document.getElementById('stopAttacksBtn').onclick = cancelPlayerAttacks;
+      document.getElementById('playAgainBtn').onclick = startNewMatch;
+      document.getElementById('endMenuBtn').onclick = () => {
+        endModal.classList.add('hidden');
+        state.phase = 'lobby';
+        lobbyModal.classList.remove('hidden');
+      };
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (state.phase === 'lobby' || state.phase === 'spawn') fitCameraToMap();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (state.phase === 'playing' && !state.paused) {
+        const dt = rawDt * state.speed;
+        state.elapsedSec += dt;
+        state.tickCount++;
+
+        for (let i = state.frontlineOrders.length - 1; i >= 0; i--) {
+          state.frontlineOrders[i].timer -= dt;
+          if (state.frontlineOrders[i].timer <= 0) state.frontlineOrders.splice(i, 1);
+        }
+
+        updateEconomy(dt);
+        updatePolitics(dt);
+        updateAttacks(dt);
+        updateBoats(dt);
+        updateTradeShips(dt);
+        updateMissiles(dt);
+        updateAI();
+        updateHUD();
+      }
+
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      resizeCanvas();
+      initUI();
+      loadMapFromMask(drawEuropePolygonMap());
+      fitCameraToMap();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
